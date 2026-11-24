@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { fireSuccessBurst, fireBigCelebration } from '@/lib/confetti';
 import { toast } from 'sonner';
-import { Plus, Check, RefreshCw, ArrowUpRight, ArrowDownLeft, CheckCircle2 } from 'lucide-react';
+import { Plus, Check, RefreshCw, ArrowUpRight, ArrowDownLeft, CheckCircle2, Coins, X } from 'lucide-react';
 import SkeletonLoader from '@/components/SkeletonLoader';
 
 function cleanNote(note, personName) {
@@ -26,6 +26,74 @@ export default function DebtTracker() {
   const [direction, setDirection] = useState('i_owe');
   const [note, setNote] = useState('');
   const [adding, setAdding] = useState(false);
+  const [settleModal, setSettleModal] = useState(null);
+  const [partialAmount, setPartialAmount] = useState('');
+  const [partialNote, setPartialNote] = useState('');
+  const [submittingSettle, setSubmittingSettle] = useState(false);
+
+  function openSettleModal(modalData) {
+    setSettleModal(modalData);
+    setPartialAmount('');
+    setPartialNote('');
+  }
+
+  function closeSettleModal() {
+    setSettleModal(null);
+    setPartialAmount('');
+    setPartialNote('');
+    setSubmittingSettle(false);
+  }
+
+  async function handlePartialSettleSubmit(e) {
+    e.preventDefault();
+    if (!settleModal || !partialAmount) return;
+    const amt = parseFloat(partialAmount);
+    if (isNaN(amt) || amt <= 0) {
+      toast.error('Please enter a valid positive amount');
+      return;
+    }
+
+    setSubmittingSettle(true);
+    try {
+      if (settleModal.debtId) {
+        // Specific debt settlement
+        const res = await fetch(`/api/debts/${settleModal.debtId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ settleAmount: amt, note: partialNote }),
+        });
+        if (res.ok) {
+          fireSuccessBurst();
+          toast.success(`Settled ₹${amt} on debt record`);
+          closeSettleModal();
+          fetchDebts();
+        } else {
+          const data = await res.json();
+          toast.error(data.error?.message || 'Failed to settle debt');
+        }
+      } else if (settleModal.person) {
+        // Person-level partial settlement
+        const res = await fetch('/api/debts/settle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ person: settleModal.person, amount: amt, note: partialNote }),
+        });
+        if (res.ok) {
+          fireSuccessBurst();
+          toast.success(`Settled ₹${amt} with ${settleModal.person}`);
+          closeSettleModal();
+          fetchDebts();
+        } else {
+          const data = await res.json();
+          toast.error(data.error?.message || 'Failed to settle debt');
+        }
+      }
+    } catch {
+      toast.error('Network error while settling');
+    } finally {
+      setSubmittingSettle(false);
+    }
+  }
 
   async function fetchDebts() {
     const res = await fetch('/api/debts');
@@ -447,14 +515,25 @@ export default function DebtTracker() {
                     </div>
                   </div>
 
-                  <button
-                    className="btn btn-secondary"
-                    onClick={() => settleAll(name)}
-                    style={{ fontSize: 12, padding: '6px 14px', minHeight: 34 }}
-                  >
-                    <CheckCircle2 size={14} />
-                    <span>Settle All</span>
-                  </button>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() => openSettleModal({ person: name, maxAmount: Math.abs(net), currentNet: net })}
+                      style={{ fontSize: 12, padding: '6px 12px', minHeight: 34 }}
+                      title="Settle a partial amount or payment"
+                    >
+                      <Coins size={14} />
+                      <span>Settle Amount</span>
+                    </button>
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() => settleAll(name)}
+                      style={{ fontSize: 12, padding: '6px 14px', minHeight: 34 }}
+                    >
+                      <CheckCircle2 size={14} />
+                      <span>Settle All</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Debt Entries */}
@@ -524,10 +603,19 @@ export default function DebtTracker() {
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                         <span className="tabular-nums" style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                           {formatDate(d.createdAt)}
                         </span>
+                        <button
+                          className="btn btn-secondary"
+                          onClick={() => openSettleModal({ debtId: d._id, person: name, maxAmount: d.amount, note: d.note })}
+                          style={{ fontSize: 11, padding: '4px 8px', minHeight: 30 }}
+                          title="Settle partial amount of this specific record"
+                        >
+                          <Coins size={12} />
+                          <span>Partial</span>
+                        </button>
                         <button
                           className="btn btn-secondary"
                           onClick={() => settleSingleDebt(d._id)}
@@ -617,10 +705,19 @@ export default function DebtTracker() {
                               : ''}
                           </span>
                         ) : (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                             <span className="badge badge-medium" style={{ fontSize: 11 }}>
                               Active
                             </span>
+                            <button
+                              className="btn btn-secondary"
+                              onClick={() => openSettleModal({ debtId: d._id, person: d.person, maxAmount: d.amount, note: d.note })}
+                              style={{ fontSize: 11, padding: '3px 8px', minHeight: 28 }}
+                              title="Settle partial amount"
+                            >
+                              <Coins size={11} />
+                              <span>Partial</span>
+                            </button>
                             <button
                               className="btn btn-secondary"
                               onClick={() => settleSingleDebt(d._id)}
@@ -640,6 +737,175 @@ export default function DebtTracker() {
             </div>
           </div>
         ))}
+
+      {/* Partial Settle Modal */}
+      {settleModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1000,
+            background: 'rgba(0, 0, 0, 0.65)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeSettleModal();
+          }}
+        >
+          <div
+            className="fih-card"
+            style={{
+              maxWidth: 420,
+              width: '100%',
+              padding: '24px',
+              borderRadius: 16,
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-default)',
+              boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <div>
+                <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                  Settle Amount · {settleModal.person}
+                </h3>
+                <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '4px 0 0' }}>
+                  {settleModal.debtId
+                    ? `Item amount: ₹${settleModal.maxAmount.toLocaleString('en-IN')}`
+                    : `Active balance: ₹${settleModal.maxAmount.toLocaleString('en-IN')}`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeSettleModal}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                  padding: 4,
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handlePartialSettleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                  Amount Paid / Settled (₹)
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  autoFocus
+                  required
+                  min="0.01"
+                  max={settleModal.maxAmount}
+                  value={partialAmount}
+                  onChange={(e) => setPartialAmount(e.target.value)}
+                  placeholder={`e.g. 107`}
+                  className="input"
+                  style={{
+                    width: '100%',
+                    padding: '10px 14px',
+                    fontSize: 15,
+                    fontWeight: 700,
+                    borderRadius: 10,
+                  }}
+                />
+              </div>
+
+              {/* Quick shortcut pills */}
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {[100, 500, 1000]
+                  .filter((p) => p < settleModal.maxAmount)
+                  .map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => setPartialAmount(String(p))}
+                      style={{ fontSize: 11, padding: '3px 8px', minHeight: 26 }}
+                    >
+                      ₹{p}
+                    </button>
+                  ))}
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setPartialAmount(String(settleModal.maxAmount))}
+                  style={{ fontSize: 11, padding: '3px 8px', minHeight: 26 }}
+                >
+                  Full (₹{settleModal.maxAmount})
+                </button>
+              </div>
+
+              {/* Calculation preview */}
+              {partialAmount && !isNaN(parseFloat(partialAmount)) && (
+                <div
+                  style={{
+                    fontSize: 12,
+                    padding: '8px 12px',
+                    borderRadius: 8,
+                    background: 'var(--bg-sunken)',
+                    border: '1px solid var(--border-subtle)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <span style={{ color: 'var(--text-secondary)' }}>Remaining after payment:</span>
+                  <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
+                    ₹{Math.max(0, Math.round((settleModal.maxAmount - parseFloat(partialAmount)) * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+              )}
+
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                  Note (optional)
+                </label>
+                <input
+                  type="text"
+                  value={partialNote}
+                  onChange={(e) => setPartialNote(e.target.value)}
+                  placeholder="e.g. UPI, cash, partial payment"
+                  className="input"
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px',
+                    fontSize: 13,
+                    borderRadius: 10,
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 6 }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={closeSettleModal}
+                  style={{ fontSize: 13, padding: '8px 16px' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingSettle || !partialAmount}
+                  className="btn btn-primary"
+                  style={{ fontSize: 13, padding: '8px 16px' }}
+                >
+                  {submittingSettle ? 'Settling...' : 'Confirm Settlement'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

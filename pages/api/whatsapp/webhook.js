@@ -412,18 +412,86 @@ async function handleCommand(parsed, userId, reply, envMode = 'live') {
         if (!debts.length) return reply(`No unsettled debts found for "${parsed.person}".`);
 
         if (parsed.amount) {
-          const matchByAmount = debts.find(d => d.amount === parsed.amount);
-          const target = matchByAmount || debts[0];
-          target.settled = true;
-          target.settledDate = new Date();
-          await target.save();
+          const matchByAmount = debts.find(d => Math.abs(d.amount - parsed.amount) < 0.001);
+          if (matchByAmount) {
+            matchByAmount.settled = true;
+            matchByAmount.settledDate = new Date();
+            await matchByAmount.save();
+
+            const updatedDebts = await Debt.find({ ...envQuery, person: new RegExp(`^${debts[0].person}$`, 'i'), settled: false });
+            let owe = 0, owed = 0;
+            updatedDebts.forEach(d => { if (d.direction === 'i_owe') owe += d.amount; else owed += d.amount; });
+            const net = Math.round((owed - owe) * 100) / 100;
+            const netLabel = net > 0.001
+              ? `${debts[0].person} owes you ₹${net}`
+              : net < -0.001
+              ? `you owe ${debts[0].person} ₹${Math.abs(net)}`
+              : 'All settled up (₹0) 🎉';
+
+            await logAudit(userId, {
+              action: 'UPDATE',
+              module: 'debt',
+              description: `Settled individual debt with ${debts[0].person}: ₹${matchByAmount.amount} (${matchByAmount.note || 'no note'}) via WhatsApp`,
+              environmentMode: envMode
+            });
+            return reply(`✅ Settled debt with ${debts[0].person}: ₹${matchByAmount.amount}${matchByAmount.note ? ` (${matchByAmount.note})` : ''}.\n\n─────────────────\n📊 *Remaining Balance:* ${netLabel}`);
+          }
+
+          // Partial or multi-debt settlement with FIFO allocation
+          let remainingToSettle = parsed.amount;
+          const settledDetails = [];
+
+          for (const d of debts) {
+            if (remainingToSettle <= 0.001) break;
+
+            if (d.amount <= remainingToSettle + 0.001) {
+              d.settled = true;
+              d.settledDate = new Date();
+              await d.save();
+              settledDetails.push(`₹${d.amount}${d.note ? ` (${d.note})` : ''} [Fully settled]`);
+              remainingToSettle = Math.round((remainingToSettle - d.amount) * 100) / 100;
+            } else {
+              const paidPortion = remainingToSettle;
+              const remainingPortion = Math.round((d.amount - paidPortion) * 100) / 100;
+              const originalAmount = d.amount;
+              d.amount = remainingPortion;
+              await d.save();
+
+              await Debt.create({
+                userId,
+                person: debts[0].person,
+                amount: paidPortion,
+                currency: d.currency || 'INR',
+                direction: d.direction,
+                note: d.note ? `Partial payment for ${d.note} (Remaining: ₹${remainingPortion})` : `Partial payment (Remaining: ₹${remainingPortion})`,
+                settled: true,
+                settledDate: new Date(),
+                environmentMode: envMode,
+              });
+
+              settledDetails.push(`₹${paidPortion} towards ₹${originalAmount}${d.note ? ` (${d.note})` : ''} (₹${remainingPortion} remaining)`);
+              remainingToSettle = 0;
+            }
+          }
+
+          const updatedDebts = await Debt.find({ ...envQuery, person: new RegExp(`^${debts[0].person}$`, 'i'), settled: false });
+          let owe = 0, owed = 0;
+          updatedDebts.forEach(d => { if (d.direction === 'i_owe') owe += d.amount; else owed += d.amount; });
+          const net = Math.round((owed - owe) * 100) / 100;
+          const netLabel = net > 0.001
+            ? `${debts[0].person} owes you ₹${net}`
+            : net < -0.001
+            ? `you owe ${debts[0].person} ₹${Math.abs(net)}`
+            : 'All settled up (₹0) 🎉';
+
           await logAudit(userId, {
             action: 'UPDATE',
             module: 'debt',
-            description: `Settled individual debt with ${target.person}: ₹${target.amount} (${target.note || 'no note'}) via WhatsApp`,
+            description: `Settled ₹${parsed.amount} with ${debts[0].person} via WhatsApp. Remaining balance: ${netLabel}`,
             environmentMode: envMode
           });
-          return reply(`✅ Settled individual debt with ${target.person}: ₹${target.amount}${target.note ? ` (${target.note})` : ''}.`);
+
+          return reply(`✅ *Settled ₹${parsed.amount} with ${debts[0].person}*\n\nApplied: ${settledDetails.join('\n• ')}\n\n─────────────────\n📊 *Remaining Balance:* ${netLabel}`);
         }
 
         if (debts.length === 1) {
