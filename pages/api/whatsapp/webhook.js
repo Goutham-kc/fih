@@ -11,6 +11,8 @@ import ImportantDate from '@/models/ImportantDate';
 import WatchlistItem from '@/models/WatchlistItem';
 import ProcessedMessage from '@/models/ProcessedMessage';
 import Reminder from '@/models/Reminder';
+import Expense from '@/models/Expense';
+import { inferExpenseCategory } from '@/lib/expenseCategorizer';
 import { parseNaturalLanguage } from '@/lib/naturalParser';
 import { logAudit } from '@/lib/audit';
 
@@ -26,8 +28,9 @@ Reply with *help <topic>* or *>help <topic>* for dedicated guides:
 6️⃣ *help date* — Birthdays, anniversaries & annual events
 7️⃣ *help list* — Filtering, sorting & search queries
 8️⃣ *help controls* — Undo mistakes, cancel prompts & modes
+9️⃣ *help expense* — Personal spending, cashflow & category budgets
 
-💡 *Quick Tip:* You don't need \`>\` for natural language! E.g. just text "Hanan +100" or "Remind me tomorrow 9am".`;
+💡 *Quick Tip:* You don't need \`>\` for natural language! E.g. just text "Spent 250 on lunch" or "Hanan +100".`;
 
 const HELP_PAGES = {
   debt: `💰 *Debt & Financial Ledger Guide*
@@ -203,6 +206,29 @@ System shortcuts and configuration commands.
 • \`>mode live\` — Generates a link to return to the Live environment.
 • Test new formats safely in dev mode without touching your real data!
 
+_Type *help* to return to the Main Menu._`,
+
+  expense: `💳 *Expense Tracker Guide*
+───────────────────────────────
+Log daily spending, track personal cashflow, and monitor category budgets.
+
+*1. Natural Language:*
+• "Spent 250 on lunch"
+• "Spent 1200 on groceries"
+• "Spent 450 for uber"
+• "Bought shoes for 2499"
+• "Paid 1500 for electricity bill"
+• "Expense 350 coffee and snacks"
+
+*2. Direct Commands:*
+• \`>expense 250 lunch\`
+• \`>expense add 1200 groceries\`
+• \`>expense list\` or \`>list expense\`
+
+*3. Queries & Summary:*
+• "my expenses" — Monthly total, top category & recent spending
+• "how much did i spend" — Summary of spending this month
+
 _Type *help* to return to the Main Menu._`
 };
 
@@ -217,6 +243,7 @@ function normalizeHelpTopic(rawTopic) {
   if (t === '6' || t.includes('date') || t.includes('birthday') || t.includes('annivers')) return 'date';
   if (t === '7' || t.includes('list') || t.includes('filter') || t.includes('sort') || t.includes('search') || t.includes('query')) return 'list';
   if (t === '8' || t.includes('control') || t.includes('mode') || t.includes('undo') || t.includes('cancel')) return 'controls';
+  if (t === '9' || t.includes('expense') || t.includes('spend')) return 'expense';
   return null;
 }
 
@@ -536,6 +563,26 @@ async function handleCommand(parsed, userId, reply, envMode = 'live') {
       return reply(`✅ Recorded: ${dir} ₹${debt.amount}${debt.note ? ` (${debt.note})` : ''}`);
     }
 
+    case 'expense': {
+      const category = parsed.category || inferExpenseCategory(parsed.description);
+      const expense = await Expense.create({
+        userId,
+        amount: parsed.amount,
+        description: parsed.description,
+        category,
+        paymentMethod: parsed.paymentMethod || 'UPI',
+        date: parsed.date || new Date(),
+        environmentMode: envMode,
+      });
+      await logAudit(userId, {
+        action: 'CREATE',
+        module: 'expense',
+        description: `Logged expense via WhatsApp: ₹${expense.amount} for "${expense.description}" (${expense.category})`,
+        environmentMode: envMode
+      });
+      return reply(`✅ Expense logged: ₹${expense.amount} for "${expense.description}" (${expense.category}) via ${expense.paymentMethod}`);
+    }
+
     case 'deadline': {
       const dl = await Deadline.create({
         userId, title: parsed.title, dueDate: parsed.dueDate, category: parsed.category, environmentMode: envMode,
@@ -617,6 +664,16 @@ async function handleCommand(parsed, userId, reply, envMode = 'live') {
       const mod = parsed.module;
       const sort = parsed.sortBy || 'default';
       const pf = parsed.personFilter;
+
+      if (mod === 'expense') {
+        const now = new Date();
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+        const expenses = await Expense.find({ ...envQuery, date: { $gte: startOfMonth } }).sort({ date: -1 }).limit(15);
+        if (!expenses.length) return reply('💳 No expenses logged for this month yet!');
+        const total = Math.round(expenses.reduce((sum, e) => sum + e.amount, 0) * 100) / 100;
+        const lines = expenses.map((e, i) => `${i + 1}. ₹${e.amount} — ${e.description} (${e.category})`);
+        return reply(`💳 *Expenses This Month (Total: ₹${total})*:\n\n${lines.join('\n')}\n\n_Tip: View complete analytics on your dashboard._`);
+      }
 
       if (mod === 'todo') {
         let todos = await Todo.find({ ...envQuery, status: 'open' });
@@ -1264,6 +1321,16 @@ async function handleListQuery(userId, { module, sortBy = 'default', personFilte
   const envQuery = envMode === 'live'
     ? { userId, $or: [{ environmentMode: 'live' }, { environmentMode: { $exists: false } }] }
     : { userId, environmentMode: 'development' };
+
+  if (module === 'expense') {
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const expenses = await Expense.find({ ...envQuery, date: { $gte: startOfMonth } }).sort({ date: -1 }).limit(15);
+    if (!expenses.length) return reply('💳 No expenses logged for this month yet!');
+    const total = Math.round(expenses.reduce((sum, e) => sum + e.amount, 0) * 100) / 100;
+    const lines = expenses.map((e, i) => `${i + 1}. ₹${e.amount} — ${e.description} (${e.category})`);
+    return reply(`💳 *Expenses This Month (Total: ₹${total})*:\n\n${lines.join('\n')}\n\n_Tip: View complete analytics on your dashboard._`);
+  }
 
   if (module === 'debt') {
     let filter = { ...envQuery, settled: false };

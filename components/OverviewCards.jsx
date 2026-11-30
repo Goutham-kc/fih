@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { CheckSquare, Clock, Calendar, CreditCard } from 'lucide-react';
+import { CheckSquare, Clock, Calendar, CreditCard, Wallet } from 'lucide-react';
 
 export default function OverviewCards({ onNavigate, envMode }) {
   const [data, setData] = useState({
@@ -8,6 +8,7 @@ export default function OverviewCards({ onNavigate, envMode }) {
     remindersToday: 0,
     deadlinesSoon: 0,
     netDebt: 0,
+    monthExpenses: 0,
     loading: true,
   });
 
@@ -16,11 +17,12 @@ export default function OverviewCards({ onNavigate, envMode }) {
 
     async function loadOverview() {
       try {
-        const [todosRes, remindersRes, debtsRes, deadlinesRes] = await Promise.all([
+        const [todosRes, remindersRes, debtsRes, deadlinesRes, expensesRes] = await Promise.all([
           fetch('/api/todos').then((r) => (r.ok ? r.json() : { todos: [] })),
           fetch('/api/reminders').then((r) => (r.ok ? r.json() : { reminders: [] })),
           fetch('/api/debts').then((r) => (r.ok ? r.json() : { debts: [], summary: { net: 0 } })),
           fetch('/api/deadlines').then((r) => (r.ok ? r.json() : { deadlines: [] })),
+          fetch('/api/expenses').then((r) => (r.ok ? r.json() : { summary: { totalMonth: 0 } })),
         ]);
 
         if (!isMounted) return;
@@ -46,6 +48,7 @@ export default function OverviewCards({ onNavigate, envMode }) {
         }).length;
 
         const netDebt = debtsRes.summary ? debtsRes.summary.net : 0;
+        const monthExpenses = expensesRes.summary ? expensesRes.summary.totalMonth : 0;
 
         setData({
           todosCount: openTodos.length,
@@ -53,6 +56,7 @@ export default function OverviewCards({ onNavigate, envMode }) {
           remindersToday,
           deadlinesSoon,
           netDebt,
+          monthExpenses,
           loading: false,
         });
       } catch (err) {
@@ -290,6 +294,58 @@ export default function OverviewCards({ onNavigate, envMode }) {
             : data.netDebt < 0
             ? 'You owe net'
             : 'All personal balances settled'}
+        </div>
+      </div>
+
+      {/* 5. Month Expenses */}
+      <div
+        onClick={() => onNavigate('expenses')}
+        className="fih-card-interactive"
+        style={{
+          padding: '18px 20px',
+          borderRadius: 16,
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border-subtle)',
+          cursor: 'pointer',
+          position: 'relative',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+          <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-muted)' }}>Month Expenses</span>
+          <span
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 8,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'rgba(244, 63, 94, 0.1)',
+              color: 'var(--accent-rose)',
+            }}
+          >
+            <Wallet size={16} />
+          </span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+          <span
+            className="tabular-nums"
+            style={{
+              fontSize: 28,
+              fontWeight: 700,
+              letterSpacing: '-0.03em',
+              color: 'var(--accent-rose)',
+            }}
+          >
+            {data.loading ? '—' : `₹${(data.monthExpenses || 0).toLocaleString('en-IN')}`}
+          </span>
+        </div>
+        <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
+          {data.loading
+            ? 'Calculating spend...'
+            : (data.monthExpenses || 0) === 0
+            ? 'No expenses logged this month'
+            : 'Total spent this month'}
         </div>
       </div>
     </div>

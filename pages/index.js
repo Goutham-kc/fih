@@ -16,8 +16,10 @@ import {
   ChevronRight,
   LayoutGrid,
   X,
+  Wallet,
 } from 'lucide-react';
 import TodoList from '@/components/TodoList';
+import ExpenseTracker from '@/components/ExpenseTracker';
 import DebtTracker from '@/components/DebtTracker';
 import DeadlineBoard from '@/components/DeadlineBoard';
 import ImportantDates from '@/components/ImportantDates';
@@ -31,8 +33,9 @@ import AuroraBackground from '@/components/AuroraBackground';
 
 const TABS = [
   { id: 'todos', label: 'Tasks', icon: CheckSquare },
-  { id: 'reminders', label: 'Reminders', icon: Clock },
+  { id: 'expenses', label: 'Expenses', icon: Wallet },
   { id: 'debts', label: 'Ledger', icon: CreditCard },
+  { id: 'reminders', label: 'Reminders', icon: Clock },
   { id: 'deadlines', label: 'Deadlines', icon: Calendar },
   { id: 'dates', label: 'Dates', icon: Sparkles },
   { id: 'watchlist', label: 'Watchlist', icon: Film },
@@ -156,6 +159,7 @@ export default function Dashboard() {
   function renderTab() {
     switch (activeTab) {
       case 'todos': return <TodoList key={`todos-${envMode}`} />;
+      case 'expenses': return <ExpenseTracker key={`expenses-${envMode}`} />;
       case 'reminders': return <ReminderBoard key={`reminders-${envMode}`} />;
       case 'debts': return <DebtTracker key={`debts-${envMode}`} />;
       case 'deadlines': return <DeadlineBoard key={`deadlines-${envMode}`} />;
