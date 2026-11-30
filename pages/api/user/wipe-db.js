@@ -2,6 +2,7 @@ import { connectDB } from '@/lib/db';
 import { withAuth } from '@/lib/auth';
 import Todo from '@/models/Todo';
 import Debt from '@/models/Debt';
+import Expense from '@/models/Expense';
 import Deadline from '@/models/Deadline';
 import ImportantDate from '@/models/ImportantDate';
 import WatchlistItem from '@/models/WatchlistItem';
@@ -23,9 +24,10 @@ async function handler(req, res) {
     ? { userId, $or: [{ environmentMode: 'live' }, { environmentMode: { $exists: false } }] }
     : { userId, environmentMode: 'development' };
 
-  const [t, d, dl, dt, w, r, p] = await Promise.all([
+  const [t, d, exp, dl, dt, w, r, p] = await Promise.all([
     Todo.deleteMany(queryFilter),
     Debt.deleteMany(queryFilter),
+    Expense.deleteMany(queryFilter),
     Deadline.deleteMany(queryFilter),
     ImportantDate.deleteMany(queryFilter),
     WatchlistItem.deleteMany(queryFilter),
@@ -36,6 +38,7 @@ async function handler(req, res) {
   const deletedCounts = {
     todos: t.deletedCount,
     debts: d.deletedCount,
+    expenses: exp.deletedCount,
     deadlines: dl.deletedCount,
     importantDates: dt.deletedCount,
     watchlistItems: w.deletedCount,

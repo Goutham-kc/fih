@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import TodoList from '@/components/TodoList';
+import ExpenseTracker from '@/components/ExpenseTracker';
 import DebtTracker from '@/components/DebtTracker';
 import DeadlineBoard from '@/components/DeadlineBoard';
 import ImportantDates from '@/components/ImportantDates';
@@ -530,6 +531,9 @@ export default function Dashboard() {
     switch (activeTab) {
       case 'todos':
         return <TodoList key={`todos-${envMode}`} />;
+
+      case 'expenses':
+        return <ExpenseTracker key={`expenses-${envMode}`} />;
 
       case 'reminders':
         return <ReminderBoard key={`reminders-${envMode}`} />;

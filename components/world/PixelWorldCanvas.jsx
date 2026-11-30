@@ -39,6 +39,7 @@ const COTTAGE = { x: 40, y: 24 }; // centre / base tile
 // Chapter zone anchors in world tile coordinates
 export const CHAPTER_ANCHORS = {
   todos: { x: Math.round(1304 / TILE_SIZE), y: Math.round(2135 / TILE_SIZE), name: 'The Farmstead', resident: 'pip', chapterTitle: 'Chapter 1: The Farmstead' },
+  expenses: { x: Math.round(1220 / TILE_SIZE), y: Math.round(1741 / TILE_SIZE), name: 'The Village Treasury', resident: 'bram', chapterTitle: 'Treasury: Expense Tracker' },
   debts: { x: Math.round(1220 / TILE_SIZE), y: Math.round(1741 / TILE_SIZE), name: 'The Ledger Hut', resident: 'bram', chapterTitle: 'Chapter 2: The Ledger Hut' },
   reminders: { x: Math.round(516 / TILE_SIZE), y: Math.round(1291 / TILE_SIZE), name: 'The Bell Tower', resident: 'hoot', chapterTitle: 'Chapter 3: The Bell Tower' },
   deadlines: { x: Math.round(1352 / TILE_SIZE), y: Math.round(1736 / TILE_SIZE), name: 'The Notice Board', resident: 'marigold', chapterTitle: 'Chapter 4: The Notice Board' },

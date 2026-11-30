@@ -5,13 +5,14 @@ import { PixelHotbarIcon } from '@/components/ui/PixelIcons';
 const CHAPTER_HOTBAR = [
   { id: null, label: 'Map', icon: '🗺️', num: 'M' },
   { id: 'todos', label: 'Quests', icon: '🌾', num: '1' },
-  { id: 'reminders', label: 'Belfry', icon: '🔔', num: '2' },
+  { id: 'expenses', label: 'Treasury', icon: '💰', num: '2' },
   { id: 'debts', label: 'Ledger', icon: '🪙', num: '3' },
-  { id: 'deadlines', label: 'Board', icon: '📌', num: '4' },
-  { id: 'dates', label: 'Mill', icon: '🌸', num: '5' },
-  { id: 'watchlist', label: 'Cinema', icon: '🎬', num: '6' },
-  { id: 'audit', label: 'Cellar', icon: '📜', num: '7' },
-  { id: 'settings', label: 'Forge', icon: '⚒️', num: '8' },
+  { id: 'reminders', label: 'Belfry', icon: '🔔', num: '4' },
+  { id: 'deadlines', label: 'Board', icon: '📌', num: '5' },
+  { id: 'dates', label: 'Mill', icon: '🌸', num: '6' },
+  { id: 'watchlist', label: 'Cinema', icon: '🎬', num: '7' },
+  { id: 'audit', label: 'Cellar', icon: '📜', num: '8' },
+  { id: 'settings', label: 'Forge', icon: '⚒️', num: '9' },
 ];
 
 export default function RPGHotbar({
@@ -39,7 +40,7 @@ export default function RPGHotbar({
       }
 
       const num = Number(e.key);
-      if (Number.isInteger(num) && num >= 1 && num <= 8) {
+      if (Number.isInteger(num) && num >= 1 && num <= 9) {
         const target = CHAPTER_HOTBAR[num];
         if (target && onSelectTab) onSelectTab(target.id);
       }
