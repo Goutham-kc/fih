@@ -12,7 +12,7 @@ import WatchlistItem from '@/models/WatchlistItem';
 import ProcessedMessage from '@/models/ProcessedMessage';
 import Reminder from '@/models/Reminder';
 import Expense from '@/models/Expense';
-import { inferExpenseCategory } from '@/lib/expenseCategorizer';
+import { inferExpenseCategory, extractExpenseTag } from '@/lib/expenseCategorizer';
 import { parseNaturalLanguage } from '@/lib/naturalParser';
 import { logAudit } from '@/lib/audit';
 
@@ -560,16 +560,36 @@ async function handleCommand(parsed, userId, reply, envMode = 'live') {
         environmentMode: envMode
       });
       const dir = parsed.direction === 'i_owe' ? `you owe ${debt.person}` : `${debt.person} owes you`;
-      return reply(`✅ Recorded: ${dir} ₹${debt.amount}${debt.note ? ` (${debt.note})` : ''}`);
+
+      await createPendingIntent(userId, {
+        module: 'debt_to_expense_prompt',
+        partialData: {
+          amount: debt.amount,
+          person: debt.person,
+          note: debt.note || '',
+          direction: debt.direction,
+          debtId: debt._id.toString(),
+        },
+        missingField: 'add_to_expense',
+        question: `Should this ₹${debt.amount} also be added to your Expenses?`,
+        environmentMode: envMode,
+      });
+
+      return reply(
+        `✅ Recorded: ${dir} ₹${debt.amount}${debt.note ? ` (${debt.note})` : ''}\n\n` +
+        `📊 *Add to Expenses?*\nShould this ₹${debt.amount} also be logged in your Expense Tracker?\n• Reply *yes* (or *y*) to add\n• Reply *no* (or *skip*) to keep as debt only`
+      );
     }
 
     case 'expense': {
       const category = parsed.category || inferExpenseCategory(parsed.description);
+      const tag = parsed.tag || extractExpenseTag(parsed.description) || '';
       const expense = await Expense.create({
         userId,
         amount: parsed.amount,
         description: parsed.description,
         category,
+        tag,
         paymentMethod: parsed.paymentMethod || 'UPI',
         date: parsed.date || new Date(),
         environmentMode: envMode,
@@ -577,10 +597,10 @@ async function handleCommand(parsed, userId, reply, envMode = 'live') {
       await logAudit(userId, {
         action: 'CREATE',
         module: 'expense',
-        description: `Logged expense via WhatsApp: ₹${expense.amount} for "${expense.description}" (${expense.category})`,
+        description: `Logged expense via WhatsApp: ₹${expense.amount} for "${expense.description}" (${expense.category}${expense.tag ? ` #${expense.tag}` : ''})`,
         environmentMode: envMode
       });
-      return reply(`✅ Expense logged: ₹${expense.amount} for "${expense.description}" (${expense.category}) via ${expense.paymentMethod}`);
+      return reply(`✅ Expense logged: ₹${expense.amount} for "${expense.description}" (${expense.category}${expense.tag ? ` #${expense.tag}` : ''}) via ${expense.paymentMethod}`);
     }
 
     case 'deadline': {
@@ -1043,6 +1063,57 @@ export default async function handler(req, res) {
       return res.status(200).end();
     }
 
+    // Handle debt to expense prompt
+    if (pending.module === 'debt_to_expense_prompt') {
+      const textLower = text.trim().toLowerCase();
+      const isAffirmative = ['yes', 'y', 'yeah', 'yep', 'add', 'sure', '1', 'ok', 'okay', 'yup', 'please add'].includes(textLower) ||
+                            textLower.startsWith('yes') || textLower.startsWith('y ');
+      const isNegative = ['no', 'n', 'nope', 'skip', 'cancel', 'nah', 'dont', "don't", '2'].includes(textLower);
+
+      if (isAffirmative) {
+        await clearPendingIntent(userId);
+        const { amount, person, note, direction } = pending.partialData;
+        const description = note || (direction === 'i_owe' ? `Payment to ${person}` : `Paid for ${person}`);
+        const category = inferExpenseCategory(note || description);
+        const tag = extractExpenseTag(text) || extractExpenseTag(note || '');
+
+        const expense = await Expense.create({
+          userId,
+          amount,
+          description,
+          category,
+          tag: tag || '',
+          date: new Date(),
+          paymentMethod: 'UPI',
+          note: `Linked to debt with ${person}`,
+          environmentMode: pending.environmentMode || 'live',
+        });
+
+        await logAudit(userId, {
+          action: 'CREATE',
+          module: 'expense',
+          description: `Logged expense: ₹${expense.amount} for "${expense.description}" (${expense.category}${expense.tag ? ` #${expense.tag}` : ''}) via WhatsApp debt prompt`,
+          environmentMode: pending.environmentMode || 'live',
+        });
+
+        await reply(
+          `👛 *Logged in Expenses!*\n` +
+          `• Amount: ₹${expense.amount}\n` +
+          `• Category: ${expense.category}\n` +
+          `• Description: ${expense.description}` +
+          (expense.tag ? `\n• Tag: #${expense.tag}` : '')
+        );
+        return res.status(200).end();
+      } else if (isNegative) {
+        await clearPendingIntent(userId);
+        await reply(`👍 Kept as debt only.`);
+        return res.status(200).end();
+      } else {
+        await clearPendingIntent(userId);
+        // Fall through to regular command/natural parsing below
+      }
+    }
+
     // Handle debt pending intent
     if (pending.module === 'debt') {
       const merged = parseDebtInput(text, pending.partialData);
@@ -1054,7 +1125,25 @@ export default async function handler(req, res) {
           direction, note: merged.note, environmentMode: user.environmentMode || 'live',
         });
         const dir = direction === 'i_owe' ? `you owe ${debt.person}` : `${debt.person} owes you`;
-        await reply(`✅ Recorded: ${dir} ₹${debt.amount}${debt.note ? ` (${debt.note})` : ''}`);
+
+        await createPendingIntent(userId, {
+          module: 'debt_to_expense_prompt',
+          partialData: {
+            amount: debt.amount,
+            person: debt.person,
+            note: debt.note || '',
+            direction: debt.direction,
+            debtId: debt._id.toString(),
+          },
+          missingField: 'add_to_expense',
+          question: `Should this ₹${debt.amount} also be added to your Expenses?`,
+          environmentMode: user.environmentMode || 'live',
+        });
+
+        await reply(
+          `✅ Recorded: ${dir} ₹${debt.amount}${debt.note ? ` (${debt.note})` : ''}\n\n` +
+          `📊 *Add to Expenses?*\nShould this ₹${debt.amount} also be logged in your Expense Tracker?\n• Reply *yes* (or *y*) to add\n• Reply *no* (or *skip*) to keep as debt only`
+        );
         return res.status(200).end();
       }
 
@@ -1128,7 +1217,25 @@ export default async function handler(req, res) {
               direction, note: parsedData.note, environmentMode: user.environmentMode || 'live',
             });
             const dir = direction === 'i_owe' ? `you owe ${debt.person}` : `${debt.person} owes you`;
-            await reply(`✅ Recorded: ${dir} ₹${debt.amount}${debt.note ? ` (${debt.note})` : ''}`);
+
+            await createPendingIntent(userId, {
+              module: 'debt_to_expense_prompt',
+              partialData: {
+                amount: debt.amount,
+                person: debt.person,
+                note: debt.note || '',
+                direction: debt.direction,
+                debtId: debt._id.toString(),
+              },
+              missingField: 'add_to_expense',
+              question: `Should this ₹${debt.amount} also be added to your Expenses?`,
+              environmentMode: user.environmentMode || 'live',
+            });
+
+            await reply(
+              `✅ Recorded: ${dir} ₹${debt.amount}${debt.note ? ` (${debt.note})` : ''}\n\n` +
+              `📊 *Add to Expenses?*\nShould this ₹${debt.amount} also be logged in your Expense Tracker?\n• Reply *yes* (or *y*) to add\n• Reply *no* (or *skip*) to keep as debt only`
+            );
             return res.status(200).end();
           }
 

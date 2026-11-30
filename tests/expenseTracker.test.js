@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { inferExpenseCategory } from '../lib/expenseCategorizer.js';
+import { inferExpenseCategory, extractExpenseTag } from '../lib/expenseCategorizer.js';
 import { parseCommand } from '../lib/commandParser.js';
 import { parseNaturalLanguage } from '../lib/naturalParser.js';
 
@@ -84,5 +84,23 @@ describe('Expense Tracker & Categorizer Tests', () => {
     assert.equal(d2.type, 'debt');
     assert.equal(d2.action, 'settle');
     assert.equal(d2.person, 'Hanan');
+  });
+
+  it('correctly extracts tags and trip groupings', () => {
+    assert.equal(extractExpenseTag('Spent 1500 for hotel on trip'), 'trip');
+    assert.equal(extractExpenseTag('Spent 450 on snacks #goa-trip'), 'goa-trip');
+    assert.equal(extractExpenseTag('Coffee with client tag:office'), 'office');
+    assert.equal(extractExpenseTag('Train tickets [vacation]'), 'vacation');
+    assert.equal(extractExpenseTag('Regular lunch at office'), '');
+
+    const cmd = parseCommand('>expense 450 lunch with team #work');
+    assert.equal(cmd.type, 'expense');
+    assert.equal(cmd.amount, 450);
+    assert.equal(cmd.tag, 'work');
+
+    const nat = parseNaturalLanguage('Spent 1200 on fuel for trip');
+    assert.equal(nat.type, 'expense');
+    assert.equal(nat.amount, 1200);
+    assert.equal(nat.tag, 'trip');
   });
 });

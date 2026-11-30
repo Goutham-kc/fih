@@ -28,7 +28,8 @@ import {
 import { toast } from 'sonner';
 import { fireSuccessBurst } from '@/lib/confetti';
 import SkeletonLoader from '@/components/SkeletonLoader';
-import { EXPENSE_CATEGORIES, PAYMENT_METHODS, inferExpenseCategory } from '@/lib/expenseCategorizer';
+import ExpensePieChart from '@/components/ExpensePieChart';
+import { EXPENSE_CATEGORIES, PAYMENT_METHODS, inferExpenseCategory, extractExpenseTag } from '@/lib/expenseCategorizer';
 
 const CATEGORY_ICONS = {
   'Food & Dining': Utensils,
@@ -80,6 +81,7 @@ export default function ExpenseTracker() {
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
+  const [tag, setTag] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('UPI');
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [note, setNote] = useState('');
@@ -87,6 +89,7 @@ export default function ExpenseTracker() {
 
   // Filter state
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [tagFilter, setTagFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Edit modal state
@@ -99,6 +102,7 @@ export default function ExpenseTracker() {
       const params = new URLSearchParams();
       if (selectedMonth) params.set('month', selectedMonth);
       if (categoryFilter !== 'all') params.set('category', categoryFilter);
+      if (tagFilter !== 'all') params.set('tag', tagFilter);
       if (searchQuery.trim()) params.set('search', searchQuery.trim());
 
       const res = await fetch(`/api/expenses?${params.toString()}`);
@@ -121,15 +125,21 @@ export default function ExpenseTracker() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchExpenses();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMonth, categoryFilter, searchQuery]);
+  }, [selectedMonth, categoryFilter, tagFilter, searchQuery]);
 
-  // Handle Description Change & Auto-Inference of Category
+  // Handle Description Change & Auto-Inference of Category & Tag
   function handleDescriptionChange(val) {
     setDescription(val);
     if (!category || category === 'Other') {
       const inferred = inferExpenseCategory(val);
       if (inferred !== 'Other') {
         setCategory(inferred);
+      }
+    }
+    if (!tag) {
+      const inferredTag = extractExpenseTag(val);
+      if (inferredTag) {
+        setTag(inferredTag);
       }
     }
   }
@@ -162,6 +172,7 @@ export default function ExpenseTracker() {
           amount: numAmount,
           description: description.trim(),
           category: category || inferExpenseCategory(description.trim()),
+          tag: tag.trim().toLowerCase(),
           paymentMethod,
           date,
           note: note.trim(),
@@ -174,6 +185,7 @@ export default function ExpenseTracker() {
         setAmount('');
         setDescription('');
         setCategory('');
+        setTag('');
         setNote('');
         setDate(new Date().toISOString().split('T')[0]);
         fetchExpenses();
@@ -222,6 +234,7 @@ export default function ExpenseTracker() {
           amount: numAmount,
           description: editingExpense.description.trim(),
           category: editingExpense.category,
+          tag: (editingExpense.tag || '').trim().toLowerCase(),
           paymentMethod: editingExpense.paymentMethod,
           date: editingExpense.date,
           note: editingExpense.note,
@@ -453,6 +466,17 @@ export default function ExpenseTracker() {
         </div>
       </div>
 
+      {/* Interactive Pie / Donut Chart */}
+      <ExpensePieChart
+        categoryBreakdown={summary.categoryBreakdown || []}
+        tagBreakdown={summary.tagBreakdown || []}
+        total={summary.totalMonth || 0}
+        selectedCategory={categoryFilter}
+        onSelectCategory={setCategoryFilter}
+        selectedTag={tagFilter}
+        onSelectTag={setTagFilter}
+      />
+
       {/* Category Breakdown Progress Bar */}
       {summary.categoryBreakdown && summary.categoryBreakdown.length > 0 && (
         <div className="fih-card" style={{ padding: '18px 20px' }}>
@@ -632,6 +656,43 @@ export default function ExpenseTracker() {
               </select>
             </div>
 
+            {/* Tag / Group */}
+            <div>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                Tag / Group (e.g. trip)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. trip, goa, office"
+                value={tag}
+                onChange={(e) => setTag(e.target.value.replace(/^#/, ''))}
+                className="input"
+                style={{ width: '100%', borderRadius: 10, padding: '9px 12px', fontSize: 13 }}
+              />
+              {summary.availableTags && summary.availableTags.length > 0 && (
+                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
+                  {summary.availableTags.slice(0, 5).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setTag(t)}
+                      style={{
+                        fontSize: 10,
+                        padding: '1px 6px',
+                        borderRadius: 12,
+                        background: tag === t ? 'var(--accent-primary-glow)' : 'var(--bg-sunken)',
+                        border: `1px solid ${tag === t ? 'var(--accent-primary)' : 'var(--border-subtle)'}`,
+                        color: tag === t ? 'var(--accent-primary)' : 'var(--text-muted)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      #{t}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* Payment Method */}
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
@@ -733,6 +794,34 @@ export default function ExpenseTracker() {
             </button>
           ))}
         </div>
+
+        {/* Tag / Trip Filter Pills */}
+        {summary.availableTags && summary.availableTags.length > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', width: '100%', padding: '4px 0' }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <Tag size={12} /> Trips & Tags:
+            </span>
+            <button
+              type="button"
+              className={`btn ${tagFilter === 'all' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setTagFilter('all')}
+              style={{ fontSize: 11, padding: '3px 10px', minHeight: 24, borderRadius: 16 }}
+            >
+              All Tags
+            </button>
+            {summary.availableTags.map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={`btn ${tagFilter === t ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setTagFilter(tagFilter === t ? 'all' : t)}
+                style={{ fontSize: 11, padding: '3px 10px', minHeight: 24, borderRadius: 16, whiteSpace: 'nowrap' }}
+              >
+                #{t}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Expenses List */}
@@ -855,6 +944,25 @@ export default function ExpenseTracker() {
                             >
                               {item.category}
                             </span>
+                            {item.tag && (
+                              <button
+                                type="button"
+                                onClick={() => setTagFilter(tagFilter === item.tag ? 'all' : item.tag)}
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: 700,
+                                  padding: '2px 8px',
+                                  borderRadius: 12,
+                                  background: 'rgba(99, 102, 241, 0.12)',
+                                  color: 'var(--accent-primary, #6366f1)',
+                                  border: '1px solid rgba(99, 102, 241, 0.25)',
+                                  cursor: 'pointer',
+                                }}
+                                title={`Filter by #${item.tag}`}
+                              >
+                                #{item.tag}
+                              </button>
+                            )}
                             <span
                               style={{
                                 fontSize: 10,
@@ -1030,6 +1138,20 @@ export default function ExpenseTracker() {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                  Tag / Group (e.g. trip, office)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. trip, goa, office"
+                  value={editingExpense.tag || ''}
+                  onChange={(e) => setEditingExpense({ ...editingExpense, tag: e.target.value.replace(/^#/, '') })}
+                  className="input"
+                  style={{ width: '100%', fontSize: 13, borderRadius: 10, padding: '8px 10px' }}
+                />
               </div>
 
               <div>
