@@ -20,22 +20,22 @@ const HELP_INDEX = `fih 🥀 *Help Center & Commands*
 ───────────────────────────────
 Reply with *help <topic>* or *>help <topic>* for dedicated guides:
 
-1️⃣ *help debt* — Money owed, balances, ledger & settlements
-2️⃣ *help todo* — Tasks, priorities & completing items
-3️⃣ *help reminder* — Timed alerts, natural dates & timetables
-4️⃣ *help deadline* — Academic due dates & announcement parsing
-5️⃣ *help watch* — Movies, shows, anime & reading lists
-6️⃣ *help date* — Birthdays, anniversaries & annual events
-7️⃣ *help list* — Filtering, sorting & search queries
-8️⃣ *help controls* — Undo mistakes, cancel prompts & modes
-9️⃣ *help expense* — Personal spending, cashflow & category budgets
+1️⃣ *help debt* — Money owed, partial settlements & active history
+2️⃣ *help expense* — Spending, trips/tags, budgets & debt sync
+3️⃣ *help todo* — Tasks, priorities & completing items
+4️⃣ *help reminder* — Timed alerts, natural dates & timetables
+5️⃣ *help deadline* — Academic due dates & announcement parsing
+6️⃣ *help watch* — Movies, shows, anime & reading lists
+7️⃣ *help date* — Birthdays, anniversaries & annual events
+8️⃣ *help list* — Filtering, sorting & search queries
+9️⃣ *help controls* — Undo mistakes, cancel prompts & modes
 
-💡 *Quick Tip:* You don't need \`>\` for natural language! E.g. just text "Spent 250 on lunch" or "Hanan +100".`;
+💡 *Quick Tip:* You don't need \`>\` for natural language! E.g. just text "Spent 250 on lunch for trip" or "Hanan paid 107".`;
 
 const HELP_PAGES = {
   debt: `💰 *Debt & Financial Ledger Guide*
 ───────────────────────────────
-Track money owed, borrowed, net balances, and settlements.
+Track money owed, borrowed, partial payments, and settlements.
 
 *1. Natural Language:*
 • *Lending (Owed to you):*
@@ -47,26 +47,27 @@ Track money owed, borrowed, net balances, and settlements.
   "Amir -50 for coffee"
   "I owe Hanan 200 for lunch"
 
-*2. Direct Commands:*
+*2. Partial & Full Settlements:*
+• "Hanan paid 107" — Deducts ₹107 from existing debt and shows remaining balance
+• "Paid 500 to Rahul" — Settle partial amount you owe
+• \`>debt settle Hanan 107\` — Settle exact partial amount
+• \`>debt settle Hanan\` — Interactive prompt to pick debt
+• \`>debt settle all Hanan\` — Settle all debts with Hanan
+
+*3. Direct Commands:*
 • \`>debt owe <person> <amount> | <note>\`
 • \`>debt owed <person> <amount> | <note>\`
 
-*3. Balances & Net Position:*
+*4. Active History & Net Position:*
+• "show debts for Hanan" — Itemized active history with notes and net balance
 • "how much i owe Arjun" — Net balance & notes
-• "how much Arjun owes me"
 • "what is my total balance" — Full financial overview
 • \`>debt journal\` — Last 10 settled & active transactions
 
-*4. Filtering & Sorting:*
-• "show debts for Arjun" — Debts with Arjun only
-• "show debts sorted by amount" — Highest to lowest
-• "show debts sorted by person" — Grouped by contact
-• "show debts sorted by time" — Most recent first
-
-*5. Settling Debts:*
-• \`>debt settle Arjun\` — Select individual debt to settle
-• \`>debt settle all Arjun\` — Settle all debts with Arjun
-• \`>debt settle Arjun 1064\` — Settle exact amount
+*5. Expense Tracker Sync:*
+• Whenever you add a debt, fih prompts:
+  "Should this also be added to your Expenses?"
+• Reply *yes* (or *yes under trip*) to log it as an expense, or *no* to skip!
 
 _Type *help* to return to the Main Menu._`,
 
@@ -178,14 +179,19 @@ _Type *help* to return to the Main Menu._`,
 ───────────────────────────────
 Query any module using powerful sorting and filters.
 
-*1. Debts:*
+*1. Expenses & Budgets:*
+• \`>list expense\` / "my expenses" — Monthly spending & category stats
+• "how much did i spend" — Active month total
+• Website dashboard: Interactive SVG Pie/Donut chart & trip toggles
+
+*2. Debts & Balances:*
 • \`>list debt\` — All active debts
-• "show debts for <person>" — Filter by contact name
+• "show debts for <person>" — Itemized history with contact
 • "show debts sorted by amount" — Highest amount first
 • "show debts sorted by person" — Grouped with net totals
 • "show debts sorted by time" — Most recent first
 
-*2. Tasks & Deadlines:*
+*3. Tasks & Deadlines:*
 • \`>list todo\` / "show todos by priority"
 • \`>list deadline\` / "show deadlines for academic"
 • \`>list reminder\` / "show upcoming reminders"
@@ -208,26 +214,40 @@ System shortcuts and configuration commands.
 
 _Type *help* to return to the Main Menu._`,
 
-  expense: `💳 *Expense Tracker Guide*
+  expense: `💳 *Expense Tracker & Trip Budgets Guide*
 ───────────────────────────────
-Log daily spending, track personal cashflow, and monitor category budgets.
+Log daily spending, group by trips/tags, view interactive pie charts, and track category budgets.
 
-*1. Natural Language:*
-• "Spent 250 on lunch"
-• "Spent 1200 on groceries"
-• "Spent 450 for uber"
-• "Bought shoes for 2499"
-• "Paid 1500 for electricity bill"
-• "Expense 350 coffee and snacks"
+*1. Natural Spending:*
+• "Spent 250 on lunch" (auto-categorized to Food & Dining)
+• "Spent 1200 on groceries" (auto-categorized to Groceries)
+• "Bought shoes for 2499" (auto-categorized to Shopping)
+• "Spent 450 for uber" (auto-categorized to Transportation)
+• "Paid 1500 for electricity bill" (auto-categorized to Utilities)
 
-*2. Direct Commands:*
+*2. Trips & Tag Grouping:*
+Put expenses under a trip or project while keeping them in their month:
+• "Spent 1500 for hotel on trip" ➔ Tagged: #trip
+• "Spent 450 on snacks #goa-trip" ➔ Tagged: #goa-trip
+• "Coffee with team tag:office" ➔ Tagged: #office
+• \`>expense 1200 dinner #vacation\`
+
+*3. Direct Commands:*
 • \`>expense 250 lunch\`
-• \`>expense add 1200 groceries\`
-• \`>expense list\` or \`>list expense\`
+• \`>expense add 1200 groceries #home\`
+• \`>list expense\` or \`>expense list\`
 
-*3. Queries & Summary:*
-• "my expenses" — Monthly total, top category & recent spending
-• "how much did i spend" — Summary of spending this month
+*4. WhatsApp Debt Integration:*
+• When you record a debt (e.g. "Hanan +500 for dinner"), fih prompts:
+  "Add to Expenses?"
+• Reply *yes* (or *yes under trip*) to automatically record it in your expense log!
+
+*5. Queries & Summaries:*
+• "my expenses" — Monthly total, top category, and breakdown
+• "how much did i spend" — Spending summary for the current month
+
+*6. Website Dashboard & Pie Chart:*
+• Visit the website to see the interactive SVG Donut / Pie Chart with category distribution, trip toggles, and monthly cashflow metrics.
 
 _Type *help* to return to the Main Menu._`
 };
@@ -235,15 +255,15 @@ _Type *help* to return to the Main Menu._`
 function normalizeHelpTopic(rawTopic) {
   if (!rawTopic) return null;
   const t = rawTopic.trim().toLowerCase();
-  if (t === '1' || t.includes('debt') || t.includes('money') || t.includes('iou') || t.includes('balance') || t.includes('settle')) return 'debt';
-  if (t === '2' || t.includes('todo') || t.includes('task') || t.includes('done')) return 'todo';
-  if (t === '3' || t.includes('remind')) return 'reminder';
-  if (t === '4' || t.includes('deadline') || t.includes('exam') || t.includes('submi') || t.includes('announc')) return 'deadline';
-  if (t === '5' || t.includes('watch') || t.includes('movie') || t.includes('show') || t.includes('book')) return 'watch';
-  if (t === '6' || t.includes('date') || t.includes('birthday') || t.includes('annivers')) return 'date';
-  if (t === '7' || t.includes('list') || t.includes('filter') || t.includes('sort') || t.includes('search') || t.includes('query')) return 'list';
-  if (t === '8' || t.includes('control') || t.includes('mode') || t.includes('undo') || t.includes('cancel')) return 'controls';
-  if (t === '9' || t.includes('expense') || t.includes('spend')) return 'expense';
+  if (t === '1' || t.includes('debt') || t.includes('money') || t.includes('iou') || t.includes('balance') || t.includes('settle') || t.includes('ledger')) return 'debt';
+  if (t === '2' || t.includes('expense') || t.includes('spend') || t.includes('trip') || t.includes('tag') || t.includes('budget') || t.includes('pie')) return 'expense';
+  if (t === '3' || t.includes('todo') || t.includes('task') || t.includes('done')) return 'todo';
+  if (t === '4' || t.includes('remind')) return 'reminder';
+  if (t === '5' || t.includes('deadline') || t.includes('exam') || t.includes('submi') || t.includes('announc')) return 'deadline';
+  if (t === '6' || t.includes('watch') || t.includes('movie') || t.includes('show') || t.includes('book')) return 'watch';
+  if (t === '7' || t.includes('date') || t.includes('birthday') || t.includes('annivers')) return 'date';
+  if (t === '8' || t.includes('list') || t.includes('filter') || t.includes('sort') || t.includes('search') || t.includes('query')) return 'list';
+  if (t === '9' || t.includes('control') || t.includes('mode') || t.includes('undo') || t.includes('cancel')) return 'controls';
   return null;
 }
 
