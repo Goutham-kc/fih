@@ -14,6 +14,7 @@ const ExpenseSchema = new Schema({
     index: true,
   },
   description: { type: String, required: true, trim: true },
+  tag: { type: String, default: '', trim: true, index: true },
   date: { type: Date, default: Date.now, index: true },
   paymentMethod: {
     type: String,

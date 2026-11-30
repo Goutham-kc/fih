@@ -18,7 +18,7 @@ async function handler(req, res) {
     if (!expense) return res.status(404).json({ error: { message: 'Expense not found', code: 'NOT_FOUND' } });
 
     if (req.method === 'PATCH') {
-      const { amount, description, category, date, paymentMethod, note } = req.body || {};
+      const { amount, description, category, date, paymentMethod, note, tag } = req.body || {};
 
       if (amount !== undefined) {
         const numAmount = parseFloat(amount);
@@ -37,6 +37,10 @@ async function handler(req, res) {
 
       if (category !== undefined && EXPENSE_CATEGORIES.includes(category)) {
         expense.category = category;
+      }
+
+      if (tag !== undefined) {
+        expense.tag = String(tag).trim().toLowerCase();
       }
 
       if (paymentMethod !== undefined && PAYMENT_METHODS.includes(paymentMethod)) {

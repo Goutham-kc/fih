@@ -3,7 +3,7 @@ import { withAuth } from '@/lib/auth';
 import Expense, { EXPENSE_CATEGORIES, PAYMENT_METHODS } from '@/models/Expense';
 import User from '@/models/User';
 import { logAudit } from '@/lib/audit';
-import { inferExpenseCategory } from '@/lib/expenseCategorizer';
+import { inferExpenseCategory, extractExpenseTag } from '@/lib/expenseCategorizer';
 
 async function handler(req, res) {
   try {
@@ -18,7 +18,7 @@ async function handler(req, res) {
       : { userId, environmentMode: 'development' };
 
     if (req.method === 'GET') {
-      const { month, category, paymentMethod, search } = req.query;
+      const { month, category, paymentMethod, search, tag } = req.query;
 
       const now = new Date();
       // Default to current month if not specified, unless 'all' is passed
@@ -43,9 +43,13 @@ async function handler(req, res) {
         filter.paymentMethod = paymentMethod;
       }
 
+      if (tag && tag !== 'all') {
+        filter.tag = new RegExp(`^${tag.trim()}$`, 'i');
+      }
+
       if (search && search.trim()) {
         const searchRegex = new RegExp(search.trim(), 'i');
-        filter.$or = [{ description: searchRegex }, { note: searchRegex }];
+        filter.$or = [{ description: searchRegex }, { note: searchRegex }, { tag: searchRegex }];
       }
 
       const expenses = await Expense.find(filter).sort({ date: -1, createdAt: -1 });
@@ -53,6 +57,11 @@ async function handler(req, res) {
       // Calculate All-time total & Today's total
       const allExpenses = await Expense.find(baseQuery);
       const totalAll = allExpenses.reduce((sum, e) => sum + e.amount, 0);
+
+      // Distinct non-empty tags for current user
+      const rawTags = await Expense.distinct('tag', baseQuery);
+      const availableTags = rawTags.filter(t => t && String(t).trim().length > 0).map(t => String(t).trim().toLowerCase()).sort();
+      const uniqueTags = Array.from(new Set(availableTags));
 
       const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
@@ -86,6 +95,25 @@ async function handler(req, res) {
         .filter(c => c.total > 0)
         .sort((a, b) => b.total - a.total);
 
+      // Tag Breakdown (e.g. "trip", "work", "event")
+      const tagMap = {};
+      expenses.forEach(e => {
+        const t = (e.tag || '').trim().toLowerCase();
+        if (t) {
+          if (!tagMap[t]) tagMap[t] = { tag: t, total: 0, count: 0 };
+          tagMap[t].total += e.amount;
+          tagMap[t].count += 1;
+        }
+      });
+      const tagBreakdown = Object.values(tagMap)
+        .map(d => ({
+          tag: d.tag,
+          total: Math.round(d.total * 100) / 100,
+          count: d.count,
+          percentage: totalMonth > 0 ? Math.round((d.total / totalMonth) * 1000) / 10 : 0,
+        }))
+        .sort((a, b) => b.total - a.total);
+
       // Daily Average in the active month
       let daysCount = now.getDate();
       if (month && month !== 'all') {
@@ -107,13 +135,15 @@ async function handler(req, res) {
           dailyAverage,
           topCategory,
           categoryBreakdown,
+          tagBreakdown,
+          availableTags: uniqueTags,
           activeMonth: targetMonthStr,
         },
       });
     }
 
     if (req.method === 'POST') {
-      const { amount, description, category, date, paymentMethod, note } = req.body || {};
+      const { amount, description, category, date, paymentMethod, note, tag } = req.body || {};
       const numAmount = parseFloat(amount);
 
       if (isNaN(numAmount) || numAmount <= 0) {
@@ -130,6 +160,7 @@ async function handler(req, res) {
         chosenCategory = inferExpenseCategory(trimmedDesc);
       }
 
+      const chosenTag = (tag || extractExpenseTag(trimmedDesc) || '').trim().toLowerCase();
       const chosenPayment = PAYMENT_METHODS.includes(paymentMethod) ? paymentMethod : 'UPI';
       const expenseDate = date ? new Date(date) : new Date();
 
@@ -138,6 +169,7 @@ async function handler(req, res) {
         amount: Math.round(numAmount * 100) / 100,
         description: trimmedDesc,
         category: chosenCategory,
+        tag: chosenTag,
         date: expenseDate,
         paymentMethod: chosenPayment,
         note: (note || '').trim(),
@@ -147,7 +179,7 @@ async function handler(req, res) {
       await logAudit(userId, {
         action: 'CREATE',
         module: 'expense',
-        description: `Logged expense: ₹${expense.amount} for "${expense.description}" (${expense.category}) via ${expense.paymentMethod}`,
+        description: `Logged expense: ₹${expense.amount} for "${expense.description}" (${expense.category}${expense.tag ? ` #${expense.tag}` : ''}) via ${expense.paymentMethod}`,
         environmentMode: mode,
       });
 
