@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test';
+import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { inferExpenseCategory, extractExpenseTag } from '../lib/expenseCategorizer.js';
 import { parseCommand } from '../lib/commandParser.js';

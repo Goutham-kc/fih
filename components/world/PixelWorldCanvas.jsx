@@ -1387,14 +1387,6 @@ function ClassicPixelCanvas({
   }, [onPlayerInteract, onNearbyBuildingChange]);
 
   const lastReportedNearbyRef = useRef(undefined);
-  const lastBroadcastRef = useRef({
-    x: 0,
-    y: 0,
-    dir: 0,
-    walking: false,
-    time: 0,
-  });
-
   const stateRef = useRef({
     images: {
       tileset: null,
@@ -1479,197 +1471,68 @@ function ClassicPixelCanvas({
       if (uId) stateRef.current.selfId = String(uId);
       if (uName) stateRef.current.selfName = uName;
 
-      // Purge self from otherPlayers immediately if present
-      if (stateRef.current.otherPlayers) {
-        if (uId && stateRef.current.otherPlayers[String(uId)]) {
-          delete stateRef.current.otherPlayers[String(uId)];
-        }
-        if (uName) {
-          const lower = uName.toLowerCase();
-          Object.keys(stateRef.current.otherPlayers).forEach((k) => {
-            const op = stateRef.current.otherPlayers[k];
-            if (op && op.name && op.name.toLowerCase() === lower) {
-              delete stateRef.current.otherPlayers[k];
-            }
-          });
-        }
-      }
+      if (uId) delete stateRef.current.otherPlayers[String(uId)];
     }
   }, [currentUser]);
 
 
-  // ── Multi-User Real-Time World Presence (SSE Stream + Fallback) ──
+  // One request in flight keeps local samples ordered. The response carries
+  // the roster even if the next request lands on another server instance.
   useEffect(() => {
-    let active = true;
-    let es = null;
-    let fallbackTimer = null;
+    const controller = new AbortController();
+    let timer;
+    let lastSent;
+    let sentAt = 0;
 
-    function isSelfPlayer(p) {
-      if (!p) return false;
-      const sId = stateRef.current.selfId
-        ? String(stateRef.current.selfId)
-        : (currentUser?.id || currentUser?._id ? String(currentUser.id || currentUser._id) : null);
-      const sName = stateRef.current.selfName && stateRef.current.selfName !== 'You'
-        ? String(stateRef.current.selfName).toLowerCase()
-        : (currentUser?.name || currentUser?.username ? String(currentUser.name || currentUser.username).toLowerCase() : null);
-      const sEmail = currentUser?.email ? String(currentUser.email).toLowerCase() : null;
-
-      const pId = p.id ? String(p.id) : null;
-      const pName = p.name ? String(p.name).toLowerCase() : null;
-      const pEmail = p.email ? String(p.email).toLowerCase() : null;
-
-      if (sId && pId && sId === pId) return true;
-      if (sName && pName && (sName === pName || pName.includes(sName) || sName.includes(pName))) return true;
-      if (sEmail && pEmail && sEmail === pEmail) return true;
-      return false;
-    }
-
-    function applyPresenceSync(players = []) {
-      if (!active) return;
-      const currentMap = stateRef.current.otherPlayers || {};
-      const nextMap = {};
-
-      players.forEach((p) => {
-        if (!p || isSelfPlayer(p)) return;
-
-        const existing = currentMap[p.id];
-        if (existing) {
-          nextMap[p.id] = {
-            ...existing,
-            targetX: p.x,
-            targetY: p.y,
-            dir: p.dir,
-            walking: p.walking,
-            characterId: p.characterId,
-            name: p.name,
-          };
-        } else {
-          nextMap[p.id] = {
-            id: p.id,
-            currentX: p.x,
-            currentY: p.y,
-            targetX: p.x,
-            targetY: p.y,
-            dir: p.dir,
-            walking: p.walking,
-            characterId: p.characterId,
-            name: p.name,
-          };
-        }
-      });
-
-      stateRef.current.otherPlayers = nextMap;
-    }
-
-    function applyPlayerUpdate(player) {
-      if (!active || !player || !player.id) return;
-      if (isSelfPlayer(player)) {
-        if (stateRef.current.otherPlayers && stateRef.current.otherPlayers[player.id]) {
-          delete stateRef.current.otherPlayers[player.id];
-        }
-        return;
-      }
-
-      const others = stateRef.current.otherPlayers || {};
-      const existing = others[player.id];
-      if (existing) {
-        existing.targetX = player.x;
-        existing.targetY = player.y;
-        existing.dir = player.dir;
-        existing.walking = player.walking;
-        existing.characterId = player.characterId;
-        existing.name = player.name;
-      } else {
-        others[player.id] = {
-          id: player.id,
-          currentX: player.x,
-          currentY: player.y,
-          targetX: player.x,
-          targetY: player.y,
-          dir: player.dir,
-          walking: player.walking,
-          characterId: player.characterId,
-          name: player.name,
-        };
-      }
-    }
-
-    function applyPlayerLeft(id) {
-      if (!active || !id) return;
-      const others = stateRef.current.otherPlayers || {};
-      if (others[id]) {
-        delete others[id];
-      }
-    }
-
-    // Connect to Server-Sent Events stream for sub-50ms live updates
-    function connectEventStream() {
+    async function exchange() {
+      const state = stateRef.current;
+      const { x, y, dir, walking } = state.pip;
+      const sample = { x: Math.round(x), y: Math.round(y), dir, walking, characterId: state.characterId || 'celine' };
+      const changed = !lastSent || Object.keys(sample).some(key => sample[key] !== lastSent[key]);
+      const write = changed || performance.now() - sentAt >= 3500;
+      const started = performance.now();
+      let interval = 1000;
       try {
-        es = new EventSource('/api/world/stream');
-        es.onmessage = (event) => {
-          if (!active || !event.data) return;
-          try {
-            const data = JSON.parse(event.data);
-            if (data.type === 'sync') {
-              applyPresenceSync(data.players);
-            } else if (data.type === 'player_moved' || data.type === 'player_joined') {
-              applyPlayerUpdate(data.player);
-            } else if (data.type === 'player_left') {
-              applyPlayerLeft(data.id);
-            }
-          } catch {}
-        };
-      } catch (err) {
-        console.warn('[WorldPresence] SSE stream init error:', err);
-      }
-    }
-
-    connectEventStream();
-
-    // Secondary background poll every 4s to catch any dropped connections
-    fallbackTimer = setInterval(async () => {
-      if (!active) return;
-      try {
-        const res = await fetch('/api/world/presence');
-        if (res.ok) {
-          const data = await res.json();
-          if (data.players) {
-            applyPresenceSync(data.players);
-          }
+        const response = await fetch('/api/world/presence', {
+          method: write ? 'POST' : 'GET',
+          ...(write && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sample) }),
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error('Presence unavailable');
+        const { players, self } = await response.json();
+        if (controller.signal.aborted) return;
+        if (write) {
+          lastSent = sample;
+          sentAt = started;
+          state.selfId = self.id;
+          state.selfName = self.name;
         }
-      } catch {}
-    }, 4000);
-
-    // Initial broadcast to announce self immediately
-    const initialPip = stateRef.current.pip;
-    fetch('/api/world/presence', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        x: Math.round(initialPip.x),
-        y: Math.round(initialPip.y),
-        dir: initialPip.dir,
-        walking: false,
-        characterId: stateRef.current.characterId || 'celine',
-      }),
-    })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.self && stateRef.current) {
-          stateRef.current.selfId = String(d.self.id);
-          stateRef.current.selfName = d.self.name;
-          if (stateRef.current.otherPlayers) {
-            delete stateRef.current.otherPlayers[String(d.self.id)];
-            Object.keys(stateRef.current.otherPlayers).forEach((k) => {
-              const op = stateRef.current.otherPlayers[k];
-              if (isSelfPlayer(op)) {
-                delete stateRef.current.otherPlayers[k];
-              }
+        const others = {};
+        for (const player of players) {
+          if (player.id === state.selfId || !Number.isFinite(player.x) || !Number.isFinite(player.y)) continue;
+          const previous = state.otherPlayers[player.id];
+          const peer = previous || { currentX: player.x, currentY: player.y };
+          if (!previous || player.timestamp > previous.timestamp) {
+            // Interpolate from the currently displayed point, including on turns.
+            Object.assign(peer, player, {
+              fromX: peer.currentX, fromY: peer.currentY,
+              receivedAt: performance.now(),
+              duration: previous ? Math.min(300, Math.max(80, player.timestamp - previous.timestamp)) : 0,
             });
           }
+          others[player.id] = peer;
         }
-      })
-      .catch(() => {});
+        state.otherPlayers = others;
+        interval = players.length || walking ? 120 : 500;
+      } catch {
+        // Retry with the latest local position after a transport failure.
+      }
+      if (!controller.signal.aborted) {
+        timer = setTimeout(exchange, Math.max(16, interval - (performance.now() - started)));
+      }
+    }
+    exchange();
 
     // Graceful unload beacon
     const handleBeforeUnload = () => {
@@ -1680,9 +1543,8 @@ function ClassicPixelCanvas({
     window.addEventListener('beforeunload', handleBeforeUnload);
 
     return () => {
-      active = false;
-      if (es) es.close();
-      if (fallbackTimer) clearInterval(fallbackTimer);
+      controller.abort();
+      clearTimeout(timer);
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
   }, []);
@@ -2056,50 +1918,6 @@ function ClassicPixelCanvas({
         pip.walking = false;
       }
 
-      // ── Real-Time Presence Broadcast Dispatch ──
-      const now = performance.now();
-      const lastBc = lastBroadcastRef.current;
-      const movedDist = Math.hypot(pip.x - lastBc.x, pip.y - lastBc.y);
-      const stateChanged = pip.walking !== lastBc.walking || pip.dir !== lastBc.dir;
-      const timeSinceLast = now - lastBc.time;
-
-      // Broadcast immediately on state/dir changes, every 60ms while walking, or 3.5s while idle
-      const shouldBroadcast =
-        stateChanged ||
-        (pip.walking && movedDist >= 2 && timeSinceLast >= 60) ||
-        (!pip.walking && timeSinceLast >= 3500);
-
-      if (shouldBroadcast) {
-        lastBc.x = pip.x;
-        lastBc.y = pip.y;
-        lastBc.dir = pip.dir;
-        lastBc.walking = pip.walking;
-        lastBc.time = now;
-
-        fetch('/api/world/presence', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            x: Math.round(pip.x),
-            y: Math.round(pip.y),
-            dir: pip.dir,
-            walking: pip.walking,
-            characterId: state.characterId || 'celine',
-          }),
-        })
-          .then((r) => r.json())
-          .then((d) => {
-            if (d.self && state) {
-              state.selfId = String(d.self.id);
-              state.selfName = d.self.name;
-              if (state.otherPlayers && state.otherPlayers[d.self.id]) {
-                delete state.otherPlayers[d.self.id];
-              }
-            }
-          })
-          .catch(() => {});
-      }
-
       // ── Update Proximity Detection ──
       const nearby = getNearbyBuilding(pip.x + 8, pip.y + 20, 36, true);
       state.nearbyBuilding = nearby;
@@ -2228,54 +2046,12 @@ function ClassicPixelCanvas({
       // ── 14. Other Online Logged-In Villagers (Multi-User Real-Time Presence) ──
       Object.values(state.otherPlayers || {}).forEach((other) => {
         if (!other || !other.id) return;
-        const sId = state.selfId
-          ? String(state.selfId)
-          : (currentUser?.id || currentUser?._id ? String(currentUser.id || currentUser._id) : null);
-        const sName = state.selfName && state.selfName !== 'You'
-          ? String(state.selfName).toLowerCase()
-          : (currentUser?.name || currentUser?.username ? String(currentUser.name || currentUser.username).toLowerCase() : null);
-        const sEmail = currentUser?.email ? String(currentUser.email).toLowerCase() : null;
-
-        const oId = other.id ? String(other.id) : null;
-        const oName = other.name ? String(other.name).toLowerCase() : null;
-        const oEmail = other.email ? String(other.email).toLowerCase() : null;
-
-        if (sId && oId && sId === oId) return;
-        if (sName && oName && (sName === oName || oName.includes(sName) || sName.includes(oName))) return;
-        if (sEmail && oEmail && sEmail === oEmail) return;
-
-        const dx = other.targetX - other.currentX;
-        const dy = other.targetY - other.currentY;
-        const dist = Math.hypot(dx, dy);
-
-        if (dist > 180) {
-          // Hard snap for sudden teleports (e.g. entering buildings or loading)
-          other.currentX = other.targetX;
-          other.currentY = other.targetY;
-        } else if (dist > 0.4) {
-          // Frame-rate independent velocity catch-up matching player speed
-          const baseSpeed = 85 * dt;
-          const catchupSpeed = Math.max(baseSpeed, dist * 14 * dt);
-          const step = Math.min(dist, catchupSpeed);
-          other.currentX += (dx / dist) * step;
-          other.currentY += (dy / dist) * step;
-        } else {
-          other.currentX = other.targetX;
-          other.currentY = other.targetY;
-        }
-
-        // Animate walk cycle if reported walking OR if physically in motion
-        const isWalking = other.walking || dist > 1.2;
-
-        // Display direction adapts smoothly if in active transit
-        let displayDir = other.dir ?? 0;
-        if (dist > 2.0) {
-          if (Math.abs(dx) > Math.abs(dy)) {
-            displayDir = dx > 0 ? 2 : 1;
-          } else {
-            displayDir = dy > 0 ? 0 : 3;
-          }
-        }
+        const elapsed = performance.now() - other.receivedAt;
+        const t = other.duration ? Math.min(1, elapsed / other.duration) : 1;
+        other.currentX = other.fromX + (other.x - other.fromX) * t;
+        other.currentY = other.fromY + (other.y - other.fromY) * t;
+        const isWalking = t < 1 && (other.x !== other.fromX || other.y !== other.fromY);
+        const displayDir = other.dir;
 
         const otherHero = VILLAGE_HEROES.find((h) => h.id === other.characterId) || VILLAGE_HEROES[0];
 
