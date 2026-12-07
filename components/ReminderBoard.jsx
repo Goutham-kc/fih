@@ -15,7 +15,6 @@ import {
 import SkeletonLoader from '@/components/SkeletonLoader';
 import WoodPanel from '@/components/ui/WoodPanel';
 import PixelButton from '@/components/ui/PixelButton';
-import PixelBadge from '@/components/ui/PixelBadge';
 import CharacterSprite from '@/components/character/CharacterSprite';
 import { soundManager } from '@/lib/soundManager';
 import { eventBus, EVENTS } from '@/lib/eventBus';
@@ -178,12 +177,12 @@ export default function ReminderBoard() {
 
         <WoodPanel variant="default" style={{ padding: '16px 18px', position: 'relative' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#e07a3f', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: '#ffd58d', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Next Chime Due
             </span>
             <Clock size={16} color="#e07a3f" />
           </div>
-          <div className="tabular-nums" style={{ fontSize: 16, fontWeight: 800, color: '#e07a3f', fontFamily: 'var(--font-pixel, monospace)', marginTop: 4 }}>
+          <div className="tabular-nums" style={{ fontSize: 16, fontWeight: 800, color: '#ffd58d', fontFamily: 'var(--font-pixel, monospace)', marginTop: 4 }}>
             {upcomingReminders.length > 0 ? getRelativeBadge(upcomingReminders[0].remindAt).text : 'No chimes queued'}
           </div>
           <div style={{ fontSize: 11, color: '#a38d7b', marginTop: 4 }}>
@@ -383,9 +382,7 @@ export default function ReminderBoard() {
                         {r.title}
                       </span>
                       {isNext && (
-                        <PixelBadge type="warning" size="md">
-                          Next chime
-                        </PixelBadge>
+                        <span className="next-chime-label">Next chime</span>
                       )}
                       <span
                         className="tabular-nums"

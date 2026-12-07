@@ -1348,3 +1348,13 @@ select.input option, select.fih-input option {
 }
 .village-finance select option { background: #fffdf3; color: #193324; }
 .village-finance .badge { border-radius: 0; }
+
+.next-chime-label {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid #ffe699;
+  background: #ffe699;
+  color: #261c09;
+  font: 700 14px/1.4 system-ui, sans-serif;
+  white-space: nowrap;
+}

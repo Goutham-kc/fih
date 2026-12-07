@@ -527,7 +527,7 @@ export default function SettingsView({ envMode, onSwitchEnvMode, updatingEnv }) 
               <span style={{ fontSize: 13, fontWeight: 600, color: '#fdf6e2' }}>
                 Horizon Camera Tracking
               </span>
-              <p style={{ fontSize: 11, color: '#a38d7b', margin: 0 }}>
+              <p style={{ fontSize: 13, color: '#d3c7b8', margin: 0 }}>
                 {reducedMotion ? 'Reduced Motion (Instant 150ms fade)' : 'Full 4-Layer Dynamic Parallax Scene'}
               </p>
             </div>
@@ -620,7 +620,7 @@ export default function SettingsView({ envMode, onSwitchEnvMode, updatingEnv }) 
               Choose your preferred illumination for the village interface.
             </p>
           </div>
-          <PixelBadge variant="info">
+          <PixelBadge size="md" type="info">
             {theme === 'system' ? `System (${resolvedTheme})` : theme === 'light' ? 'Light' : 'Dark'}
           </PixelBadge>
         </div>
@@ -644,7 +644,7 @@ export default function SettingsView({ envMode, onSwitchEnvMode, updatingEnv }) 
               <Moon size={16} color="#f2c230" />
               <span style={{ fontWeight: 600, fontSize: 13, color: '#fdf6e2' }}>Dark</span>
             </div>
-            <p style={{ fontSize: 11, color: '#a38d7b', margin: 0 }}>
+            <p style={{ fontSize: 13, color: '#d3c7b8', margin: 0 }}>
               Midnight Hearth (Warm glowing embers)
             </p>
           </div>
@@ -667,7 +667,7 @@ export default function SettingsView({ envMode, onSwitchEnvMode, updatingEnv }) 
               <Sun size={16} color="#d97706" />
               <span style={{ fontWeight: 600, fontSize: 13, color: '#fdf6e2' }}>Light</span>
             </div>
-            <p style={{ fontSize: 11, color: '#a38d7b', margin: 0 }}>
+            <p style={{ fontSize: 13, color: '#d3c7b8', margin: 0 }}>
               Sunlit Parchment (Crisp morning scribe mode)
             </p>
           </div>
@@ -690,7 +690,7 @@ export default function SettingsView({ envMode, onSwitchEnvMode, updatingEnv }) 
               <Monitor size={16} color="#8fc45a" />
               <span style={{ fontWeight: 600, fontSize: 13, color: '#fdf6e2' }}>System Auto</span>
             </div>
-            <p style={{ fontSize: 11, color: '#a38d7b', margin: 0 }}>
+            <p style={{ fontSize: 13, color: '#d3c7b8', margin: 0 }}>
               Sundial Sync (Matches realm sundial)
             </p>
           </div>
@@ -711,7 +711,7 @@ export default function SettingsView({ envMode, onSwitchEnvMode, updatingEnv }) 
               </p>
             </div>
           </div>
-          <PixelBadge variant="info">🔐 BCrypt</PixelBadge>
+          <PixelBadge size="md" type="info">🔐 BCrypt</PixelBadge>
         </div>
 
         <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 440 }}>
@@ -809,7 +809,7 @@ export default function SettingsView({ envMode, onSwitchEnvMode, updatingEnv }) 
               Select which realm collection is active for your village ledger and WhatsApp messenger bird.
             </p>
           </div>
-          <PixelBadge variant={envMode === 'live' ? 'success' : 'warning'}>
+          <PixelBadge size="md" type={envMode === 'live' ? 'success' : 'warning'}>
             {envMode === 'live' ? '🌿 Live' : '🛠️ Development'}
           </PixelBadge>
         </div>
@@ -867,7 +867,7 @@ export default function SettingsView({ envMode, onSwitchEnvMode, updatingEnv }) 
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
           <AlertTriangle size={18} color="#c2415a" />
-          <h3 style={{ fontSize: 16, fontWeight: 700, color: '#c2415a', margin: 0 }}>
+          <h3 style={{ fontSize: 16, fontWeight: 700, color: '#ffa2af', margin: 0 }}>
             The Great Forge Purification
           </h3>
         </div>
