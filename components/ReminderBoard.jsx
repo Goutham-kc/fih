@@ -383,8 +383,8 @@ export default function ReminderBoard() {
                         {r.title}
                       </span>
                       {isNext && (
-                        <PixelBadge variant="warning" size="sm">
-                          ⚡ NEXT CHIME
+                        <PixelBadge type="warning" size="md">
+                          Next chime
                         </PixelBadge>
                       )}
                       <span

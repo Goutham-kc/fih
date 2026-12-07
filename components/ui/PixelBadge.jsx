@@ -24,6 +24,13 @@ export default function PixelBadge({
           icon: '🪶',
           label: 'Web',
         };
+      case 'info':
+        return {
+          background: '#193c4b',
+          border: '1.5px solid #38bdf8',
+          color: '#bae6fd',
+          icon: null,
+        };
       case 'urgent':
         return {
           background: 'rgba(194, 65, 90, 0.2)',
@@ -36,7 +43,7 @@ export default function PixelBadge({
         return {
           background: 'rgba(143, 196, 90, 0.2)',
           border: '1.5px solid #8fc45a',
-          color: '#8fc45a',
+          color: '#b5e88c',
           icon: '🌾',
           label: null,
         };
@@ -51,9 +58,9 @@ export default function PixelBadge({
       case 'neutral':
       default:
         return {
-          background: 'rgba(141, 138, 134, 0.2)',
+          background: '#323c35',
           border: '1.5px solid #8d8a86',
-          color: 'var(--pv-ink, #8d8a86)',
+          color: '#f2efdf',
           icon: null,
           label: null,
         };

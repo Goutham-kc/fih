@@ -54,9 +54,10 @@ export default function AuditLogView() {
     switch (action) {
       case 'CREATE': return 'success';
       case 'UPDATE': return 'warning';
-      case 'DELETE': return 'danger';
+      case 'DELETE': return 'urgent';
+      case 'REMINDER_SENT':
       case 'NOTIFICATION': return 'info';
-      default: return 'default';
+      default: return 'neutral';
     }
   }
 
@@ -65,7 +66,7 @@ export default function AuditLogView() {
       case 'todo': return '#8fc45a';
       case 'debt': return '#f2c230';
       case 'deadline': return '#e07a3f';
-      case 'date': return '#a855f7';
+      case 'date': return '#d8adff';
       case 'watch': return '#38bdf8';
       case 'reminder': return '#ec4899';
       default: return '#c4b5a5';
@@ -328,7 +329,7 @@ export default function AuditLogView() {
                     <span style={{ fontSize: 14 }}>{sourceInfo.icon}</span>
                     <span
                       style={{
-                        fontSize: 9,
+                        fontSize: 12,
                         fontWeight: 800,
                         color: moduleColor,
                         textTransform: 'uppercase',
@@ -354,7 +355,7 @@ export default function AuditLogView() {
                   >
                     {log.description}
                   </div>
-                  <div className="tabular-nums" style={{ fontSize: 9, color: '#a38d7b', marginTop: 'auto' }}>
+                  <div className="tabular-nums" style={{ fontSize: 11, color: '#c4b5a5', marginTop: 'auto' }}>
                     {new Date(log.createdAt).toLocaleDateString('en-IN', {
                       month: 'short',
                       day: 'numeric',
@@ -411,7 +412,7 @@ export default function AuditLogView() {
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <PixelBadge variant={badgeVariant} size="sm">
+                      <PixelBadge type={badgeVariant} size="md">
                         {log.action}
                       </PixelBadge>
 
