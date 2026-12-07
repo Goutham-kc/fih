@@ -1,3 +1,4 @@
+import { PixelScroll } from '@/components/ui/PixelIcons';
 import { useState, useEffect } from 'react';
 import { fireSuccessBurst, fireBigCelebration } from '@/lib/confetti';
 import { toast } from 'sonner';
@@ -199,11 +200,11 @@ export default function DebtTracker() {
 
   if (loading) {
     return (
-      <div className="animate-fade">
+      <div className="village-finance">
         <div className="grid-summary" style={{ marginBottom: 24 }}>
-          <div className="summary-card skeleton-loading" style={{ height: 96 }} />
-          <div className="summary-card skeleton-loading" style={{ height: 96 }} />
-          <div className="summary-card skeleton-loading" style={{ height: 96 }} />
+          <div className="pixel-wood-card finance-stat skeleton-loading" style={{ height: 96 }} />
+          <div className="pixel-wood-card finance-stat skeleton-loading" style={{ height: 96 }} />
+          <div className="pixel-wood-card finance-stat skeleton-loading" style={{ height: 96 }} />
         </div>
         <SkeletonLoader count={3} height={80} />
       </div>
@@ -211,13 +212,13 @@ export default function DebtTracker() {
   }
 
   return (
-    <div className="animate-fade">
+    <div className="village-finance">
       {/* Hero Summary Cards */}
       <div className="grid-summary" style={{ marginBottom: 24 }}>
-        <div className="summary-card">
+        <div className="pixel-wood-card finance-stat">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
             <span className="label">You Owe</span>
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent-rose)' }} />
+            <span style={{ width: 6, height: 6,  background: 'var(--accent-rose)' }} />
           </div>
           <div className="amount tabular-nums" style={{ color: 'var(--accent-rose)' }}>
             ₹{summary.totalOwe.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
@@ -225,10 +226,10 @@ export default function DebtTracker() {
           <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Unsettled payable</div>
         </div>
 
-        <div className="summary-card">
+        <div className="pixel-wood-card finance-stat">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
             <span className="label">Owed to You</span>
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent-emerald)' }} />
+            <span style={{ width: 6, height: 6,  background: 'var(--accent-emerald)' }} />
           </div>
           <div className="amount tabular-nums" style={{ color: 'var(--accent-emerald)' }}>
             ₹{summary.totalOwed.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
@@ -236,14 +237,14 @@ export default function DebtTracker() {
           <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Unsettled receivable</div>
         </div>
 
-        <div className="summary-card">
+        <div className="pixel-wood-card finance-stat">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
             <span className="label">Net Position</span>
             <span
               style={{
                 width: 6,
                 height: 6,
-                borderRadius: '50%',
+
                 background: summary.net >= 0 ? 'var(--accent-emerald)' : 'var(--accent-rose)',
               }}
             />
@@ -259,9 +260,9 @@ export default function DebtTracker() {
       </div>
 
       {/* Add Debt Form Card */}
-      <div className="fih-card" style={{ marginBottom: 24 }}>
+      <div className="pixel-parchment-card finance-panel" style={{ marginBottom: 24 }}>
         <h3 style={{ fontSize: 14, fontWeight: 700, letterSpacing: '-0.01em', marginBottom: 14 }}>
-          Record New Debt / Credit
+          <PixelScroll size={18} /> Record a debt or credit
         </h3>
         <form onSubmit={addDebt}>
           <div
@@ -365,7 +366,7 @@ export default function DebtTracker() {
 
             <button
               type="submit"
-              className="btn btn-primary"
+              className="pixel-btn btn-gold"
               disabled={adding}
               style={{ minHeight: 42, padding: '0 20px' }}
             >
@@ -394,19 +395,19 @@ export default function DebtTracker() {
               gap: 4,
               background: 'var(--bg-sunken)',
               padding: 3,
-              borderRadius: 10,
+
               border: '1px solid var(--border-subtle)',
             }}
           >
             <button
-              className={`btn ${activeTab === 'balances' ? 'btn-secondary' : 'btn-ghost'}`}
+              className={`pixel-btn ${activeTab === 'balances' ? 'btn-gold' : ''}`}
               onClick={() => setActiveTab('balances')}
               style={{ fontSize: 12, padding: '6px 12px', minHeight: 32 }}
             >
               Active Balances ({activeDebts.length})
             </button>
             <button
-              className={`btn ${activeTab === 'journal' ? 'btn-secondary' : 'btn-ghost'}`}
+              className={`pixel-btn ${activeTab === 'journal' ? 'btn-gold' : ''}`}
               onClick={() => setActiveTab('journal')}
               style={{ fontSize: 12, padding: '6px 12px', minHeight: 32 }}
             >
@@ -415,7 +416,7 @@ export default function DebtTracker() {
           </div>
 
           <button
-            className="btn btn-secondary"
+            className="pixel-btn"
             onClick={fetchDebts}
             style={{ fontSize: 12, padding: '6px 12px', minHeight: 32 }}
             title="Refresh ledger"
@@ -430,7 +431,7 @@ export default function DebtTracker() {
             {['all', 'settled', 'active'].map((f) => (
               <button
                 key={f}
-                className={`btn ${journalFilter === f ? 'btn-secondary' : 'btn-ghost'}`}
+                className={`pixel-btn ${journalFilter === f ? 'btn-gold' : ''}`}
                 onClick={() => setJournalFilter(f)}
                 style={{
                   fontSize: 12,
@@ -450,7 +451,7 @@ export default function DebtTracker() {
       {/* View 1: Active Balances by Person */}
       {activeTab === 'balances' &&
         (Object.keys(byPerson).length === 0 ? (
-          <div className="fih-card" style={{ textAlign: 'center', padding: '48px 24px' }}>
+          <div className="pixel-parchment-card finance-panel" style={{ textAlign: 'center', padding: '48px 24px' }}>
             <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>No active debts</h3>
             <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
               All balances are settled! Check the Transaction Journal for full history.
@@ -461,7 +462,7 @@ export default function DebtTracker() {
             const net = getPersonNet(ds);
 
             return (
-              <div key={name} className="fih-card stagger-item" style={{ marginBottom: 16, padding: '20px' }}>
+              <div key={name} className="pixel-parchment-card finance-panel stagger-item" style={{ marginBottom: 16, padding: '20px' }}>
                 <div
                   style={{
                     display: 'flex',
@@ -477,7 +478,7 @@ export default function DebtTracker() {
                       style={{
                         width: 38,
                         height: 38,
-                        borderRadius: 10,
+
                         background: 'rgba(99, 102, 241, 0.12)',
                         border: '1px solid rgba(99, 102, 241, 0.2)',
                         display: 'flex',
@@ -517,7 +518,7 @@ export default function DebtTracker() {
 
                   <div style={{ display: 'flex', gap: 8 }}>
                     <button
-                      className="btn btn-secondary"
+                      className="pixel-btn"
                       onClick={() => openSettleModal({ person: name, maxAmount: Math.abs(net), currentNet: net })}
                       style={{ fontSize: 12, padding: '6px 12px', minHeight: 34 }}
                       title="Settle a partial amount or payment"
@@ -526,7 +527,7 @@ export default function DebtTracker() {
                       <span>Settle Amount</span>
                     </button>
                     <button
-                      className="btn btn-secondary"
+                      className="pixel-btn"
                       onClick={() => settleAll(name)}
                       style={{ fontSize: 12, padding: '6px 14px', minHeight: 34 }}
                     >
@@ -545,7 +546,7 @@ export default function DebtTracker() {
                         fontSize: 13,
                         background: 'var(--bg-sunken)',
                         border: '1px solid var(--border-subtle)',
-                        borderRadius: 10,
+
                         padding: '10px 14px',
                         display: 'flex',
                         justifyContent: 'space-between',
@@ -608,7 +609,7 @@ export default function DebtTracker() {
                           {formatDate(d.createdAt)}
                         </span>
                         <button
-                          className="btn btn-secondary"
+                          className="pixel-btn"
                           onClick={() => openSettleModal({ debtId: d._id, person: name, maxAmount: d.amount, note: d.note })}
                           style={{ fontSize: 11, padding: '4px 8px', minHeight: 30 }}
                           title="Settle partial amount of this specific record"
@@ -617,7 +618,7 @@ export default function DebtTracker() {
                           <span>Partial</span>
                         </button>
                         <button
-                          className="btn btn-secondary"
+                          className="pixel-btn"
                           onClick={() => settleSingleDebt(d._id)}
                           style={{ fontSize: 11, padding: '4px 10px', minHeight: 30 }}
                           title="Settle this specific record"
@@ -637,11 +638,11 @@ export default function DebtTracker() {
       {/* View 2: Transaction Journal & History */}
       {activeTab === 'journal' &&
         (filteredJournal.length === 0 ? (
-          <div className="fih-card" style={{ textAlign: 'center', padding: '48px 24px' }}>
+          <div className="pixel-parchment-card finance-panel" style={{ textAlign: 'center', padding: '48px 24px' }}>
             <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>No transactions in journal</h3>
           </div>
         ) : (
-          <div className="fih-card" style={{ padding: 0, overflow: 'hidden' }}>
+          <div className="pixel-parchment-card finance-panel" style={{ padding: 0, overflow: 'hidden' }}>
             <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
               <table style={{ width: '100%', minWidth: 540, borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
                 <thead>
@@ -710,7 +711,7 @@ export default function DebtTracker() {
                               Active
                             </span>
                             <button
-                              className="btn btn-secondary"
+                              className="pixel-btn"
                               onClick={() => openSettleModal({ debtId: d._id, person: d.person, maxAmount: d.amount, note: d.note })}
                               style={{ fontSize: 11, padding: '3px 8px', minHeight: 28 }}
                               title="Settle partial amount"
@@ -719,7 +720,7 @@ export default function DebtTracker() {
                               <span>Partial</span>
                             </button>
                             <button
-                              className="btn btn-secondary"
+                              className="pixel-btn"
                               onClick={() => settleSingleDebt(d._id)}
                               style={{ fontSize: 11, padding: '3px 8px', minHeight: 28 }}
                               title="Settle this specific transaction"
@@ -757,13 +758,13 @@ export default function DebtTracker() {
           }}
         >
           <div
-            className="fih-card"
+            className="pixel-parchment-card finance-panel"
             style={{
               maxWidth: 420,
               width: '100%',
               padding: '24px',
-              borderRadius: 16,
-              background: 'var(--bg-surface)',
+
+              background: 'var(--pv-parchment-light)',
               border: '1px solid var(--border-default)',
               boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
             }}
@@ -815,7 +816,7 @@ export default function DebtTracker() {
                     padding: '10px 14px',
                     fontSize: 15,
                     fontWeight: 700,
-                    borderRadius: 10,
+
                   }}
                 />
               </div>
@@ -828,7 +829,7 @@ export default function DebtTracker() {
                     <button
                       key={p}
                       type="button"
-                      className="btn btn-secondary"
+                      className="pixel-btn"
                       onClick={() => setPartialAmount(String(p))}
                       style={{ fontSize: 11, padding: '3px 8px', minHeight: 26 }}
                     >
@@ -837,7 +838,7 @@ export default function DebtTracker() {
                   ))}
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="pixel-btn"
                   onClick={() => setPartialAmount(String(settleModal.maxAmount))}
                   style={{ fontSize: 11, padding: '3px 8px', minHeight: 26 }}
                 >
@@ -851,7 +852,7 @@ export default function DebtTracker() {
                   style={{
                     fontSize: 12,
                     padding: '8px 12px',
-                    borderRadius: 8,
+
                     background: 'var(--bg-sunken)',
                     border: '1px solid var(--border-subtle)',
                     display: 'flex',
@@ -879,7 +880,7 @@ export default function DebtTracker() {
                     width: '100%',
                     padding: '8px 12px',
                     fontSize: 13,
-                    borderRadius: 10,
+
                   }}
                 />
               </div>
@@ -887,7 +888,7 @@ export default function DebtTracker() {
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 6 }}>
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="pixel-btn"
                   onClick={closeSettleModal}
                   style={{ fontSize: 13, padding: '8px 16px' }}
                 >
@@ -896,7 +897,7 @@ export default function DebtTracker() {
                 <button
                   type="submit"
                   disabled={submittingSettle || !partialAmount}
-                  className="btn btn-primary"
+                  className="pixel-btn btn-gold"
                   style={{ fontSize: 13, padding: '8px 16px' }}
                 >
                   {submittingSettle ? 'Settling...' : 'Confirm Settlement'}

@@ -1,3 +1,4 @@
+import { PixelCoin } from '@/components/ui/PixelIcons';
 import { useState, useEffect, useMemo } from 'react';
 import {
   Wallet,
@@ -303,51 +304,25 @@ export default function ExpenseTracker() {
   }, [expenses]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 1100, margin: '0 auto', width: '100%' }}>
+    <div className="village-finance" style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 1100, margin: '0 auto', width: '100%' }}>
       {/* Top Header & Period Control */}
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div
-              style={{
-                width: 38,
-                height: 38,
-                borderRadius: 10,
-                background: 'linear-gradient(135deg, rgba(244,63,94,0.2), rgba(245,158,11,0.2))',
-                border: '1px solid rgba(244,63,94,0.3)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--accent-rose, #fb7185)',
-              }}
-            >
-              <Wallet size={20} />
-            </div>
-            <div>
-              <h2 style={{ fontSize: 20, fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                Expense Tracker
-              </h2>
-              <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '2px 0 0' }}>
-                Personal Cashflow, Daily Spend & Category Budgets
-              </p>
-            </div>
-          </div>
-        </div>
+        <h2 className="treasury-heading"><PixelCoin size={24} /> Spending journal</h2>
 
         {/* Month Selector Bar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               background: 'var(--bg-sunken)',
               border: '1px solid var(--border-subtle)',
-              borderRadius: 10,
+
               padding: '4px',
             }}
           >
             <button
-              className="btn btn-secondary"
+              className="pixel-btn"
               onClick={() => changeMonth(-1)}
               style={{ padding: '4px 8px', minHeight: 28 }}
               title="Previous Month"
@@ -367,7 +342,7 @@ export default function ExpenseTracker() {
               {formattedMonthLabel}
             </span>
             <button
-              className="btn btn-secondary"
+              className="pixel-btn"
               onClick={() => changeMonth(1)}
               style={{ padding: '4px 8px', minHeight: 28 }}
               title="Next Month"
@@ -377,7 +352,7 @@ export default function ExpenseTracker() {
           </div>
 
           <button
-            className={`btn ${selectedMonth === 'all' ? 'btn-primary' : 'btn-secondary'}`}
+            className={`pixel-btn ${selectedMonth === 'all' ? 'btn-gold' : ''}`}
             onClick={() => setSelectedMonth(selectedMonth === 'all' ? currentMonthStr : 'all')}
             style={{ fontSize: 12, padding: '6px 12px', minHeight: 36 }}
           >
@@ -385,7 +360,7 @@ export default function ExpenseTracker() {
           </button>
 
           <button
-            className="btn btn-secondary"
+            className="pixel-btn"
             onClick={fetchExpenses}
             style={{ padding: '6px 10px', minHeight: 36 }}
             title="Refresh expenses"
@@ -396,8 +371,8 @@ export default function ExpenseTracker() {
       </div>
 
       {/* Metric Overview Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
-        <div className="fih-card" style={{ padding: '18px 20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 14 }}>
+        <div className="pixel-wood-card finance-stat" style={{ padding: '18px 20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
               {selectedMonth === 'all' ? 'Total Spent (All-Time)' : `${formattedMonthLabel} Spend`}
@@ -414,7 +389,7 @@ export default function ExpenseTracker() {
           </div>
         </div>
 
-        <div className="fih-card" style={{ padding: '18px 20px' }}>
+        <div className="pixel-wood-card finance-stat" style={{ padding: '18px 20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
               Spent Today
@@ -431,7 +406,7 @@ export default function ExpenseTracker() {
           </div>
         </div>
 
-        <div className="fih-card" style={{ padding: '18px 20px' }}>
+        <div className="pixel-wood-card finance-stat" style={{ padding: '18px 20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
               Daily Average
@@ -448,7 +423,7 @@ export default function ExpenseTracker() {
           </div>
         </div>
 
-        <div className="fih-card" style={{ padding: '18px 20px' }}>
+        <div className="pixel-wood-card finance-stat" style={{ padding: '18px 20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
               Top Category
@@ -479,7 +454,7 @@ export default function ExpenseTracker() {
 
       {/* Category Breakdown Progress Bar */}
       {summary.categoryBreakdown && summary.categoryBreakdown.length > 0 && (
-        <div className="fih-card" style={{ padding: '18px 20px' }}>
+        <div className="pixel-parchment-card finance-panel" style={{ padding: '18px 20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
               Category Distribution
@@ -493,7 +468,7 @@ export default function ExpenseTracker() {
           <div
             style={{
               height: 10,
-              borderRadius: 999,
+
               overflow: 'hidden',
               display: 'flex',
               background: 'var(--bg-sunken)',
@@ -532,7 +507,7 @@ export default function ExpenseTracker() {
                     alignItems: 'center',
                     gap: 6,
                     padding: '6px 12px',
-                    borderRadius: 8,
+
                     fontSize: 12,
                     border: `1px solid ${isSelected ? meta.text : meta.border}`,
                     background: isSelected ? meta.bg : 'var(--bg-sunken)',
@@ -555,13 +530,13 @@ export default function ExpenseTracker() {
       )}
 
       {/* Main Action Form: Quick Log Expense */}
-      <div className="fih-card" style={{ padding: '22px 24px' }}>
+      <div className="pixel-parchment-card finance-panel" style={{ padding: '22px 24px' }}>
         <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 16px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
           <Plus size={16} /> Log New Expense
         </h3>
 
         <form onSubmit={handleSubmitExpense} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 14 }}>
             {/* Amount */}
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
@@ -594,7 +569,7 @@ export default function ExpenseTracker() {
                     fontSize: 16,
                     fontWeight: 700,
                     width: '100%',
-                    borderRadius: 10,
+
                   }}
                 />
               </div>
@@ -606,7 +581,7 @@ export default function ExpenseTracker() {
                     key={val}
                     type="button"
                     onClick={() => addPresetAmount(val)}
-                    className="btn btn-secondary"
+                    className="pixel-btn"
                     style={{ fontSize: 11, padding: '2px 8px', minHeight: 24 }}
                   >
                     +{val}
@@ -627,7 +602,7 @@ export default function ExpenseTracker() {
                 value={description}
                 onChange={(e) => handleDescriptionChange(e.target.value)}
                 className="input"
-                style={{ width: '100%', fontSize: 14, borderRadius: 10, padding: '10px 12px' }}
+                style={{ width: '100%', fontSize: 14,  padding: '10px 12px' }}
               />
               <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
                 Tip: Category will auto-detect from description (e.g. &quot;coffee&quot;, &quot;uber&quot;, &quot;rent&quot;)
@@ -635,7 +610,7 @@ export default function ExpenseTracker() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 14 }}>
             {/* Category */}
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
@@ -645,7 +620,7 @@ export default function ExpenseTracker() {
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 className="input"
-                style={{ width: '100%', borderRadius: 10, padding: '9px 12px', fontSize: 13 }}
+                style={{ width: '100%',  padding: '9px 12px', fontSize: 13 }}
               >
                 <option value="">Auto-infer / Choose...</option>
                 {EXPENSE_CATEGORIES.map((cat) => (
@@ -667,7 +642,7 @@ export default function ExpenseTracker() {
                 value={tag}
                 onChange={(e) => setTag(e.target.value.replace(/^#/, ''))}
                 className="input"
-                style={{ width: '100%', borderRadius: 10, padding: '9px 12px', fontSize: 13 }}
+                style={{ width: '100%',  padding: '9px 12px', fontSize: 13 }}
               />
               {summary.availableTags && summary.availableTags.length > 0 && (
                 <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
@@ -679,7 +654,7 @@ export default function ExpenseTracker() {
                       style={{
                         fontSize: 10,
                         padding: '1px 6px',
-                        borderRadius: 12,
+
                         background: tag === t ? 'var(--accent-primary-glow)' : 'var(--bg-sunken)',
                         border: `1px solid ${tag === t ? 'var(--accent-primary)' : 'var(--border-subtle)'}`,
                         color: tag === t ? 'var(--accent-primary)' : 'var(--text-muted)',
@@ -702,7 +677,7 @@ export default function ExpenseTracker() {
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
                 className="input"
-                style={{ width: '100%', borderRadius: 10, padding: '9px 12px', fontSize: 13 }}
+                style={{ width: '100%',  padding: '9px 12px', fontSize: 13 }}
               >
                 {PAYMENT_METHODS.map((pm) => (
                   <option key={pm} value={pm}>
@@ -722,7 +697,7 @@ export default function ExpenseTracker() {
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 className="input"
-                style={{ width: '100%', borderRadius: 10, padding: '9px 12px', fontSize: 13 }}
+                style={{ width: '100%',  padding: '9px 12px', fontSize: 13 }}
               />
             </div>
           </div>
@@ -735,12 +710,12 @@ export default function ExpenseTracker() {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               className="input"
-              style={{ flex: 1, borderRadius: 10, padding: '9px 12px', fontSize: 13 }}
+              style={{ flex: 1,  padding: '9px 12px', fontSize: 13 }}
             />
             <button
               type="submit"
               disabled={submitting}
-              className="btn btn-primary"
+              className="pixel-btn btn-gold"
               style={{ padding: '9px 24px', fontSize: 13, minHeight: 40, whiteSpace: 'nowrap' }}
             >
               {submitting ? 'Saving...' : 'Add Expense'}
@@ -768,7 +743,7 @@ export default function ExpenseTracker() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="input"
-            style={{ width: '100%', paddingLeft: 34, borderRadius: 10, fontSize: 13 }}
+            style={{ width: '100%', paddingLeft: 34,  fontSize: 13 }}
           />
         </div>
 
@@ -776,9 +751,9 @@ export default function ExpenseTracker() {
         <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4, maxWidth: '100%' }}>
           <button
             type="button"
-            className={`btn ${categoryFilter === 'all' ? 'btn-primary' : 'btn-secondary'}`}
+            className={`pixel-btn ${categoryFilter === 'all' ? 'btn-gold' : ''}`}
             onClick={() => setCategoryFilter('all')}
-            style={{ fontSize: 11, padding: '4px 10px', minHeight: 28, borderRadius: 20 }}
+            style={{ fontSize: 11, padding: '4px 10px', minHeight: 28,  }}
           >
             All Categories
           </button>
@@ -786,9 +761,9 @@ export default function ExpenseTracker() {
             <button
               key={cat}
               type="button"
-              className={`btn ${categoryFilter === cat ? 'btn-primary' : 'btn-secondary'}`}
+              className={`pixel-btn ${categoryFilter === cat ? 'btn-gold' : ''}`}
               onClick={() => setCategoryFilter(categoryFilter === cat ? 'all' : cat)}
-              style={{ fontSize: 11, padding: '4px 10px', minHeight: 28, borderRadius: 20, whiteSpace: 'nowrap' }}
+              style={{ fontSize: 11, padding: '4px 10px', minHeight: 28,  whiteSpace: 'nowrap' }}
             >
               {cat}
             </button>
@@ -803,9 +778,9 @@ export default function ExpenseTracker() {
             </span>
             <button
               type="button"
-              className={`btn ${tagFilter === 'all' ? 'btn-primary' : 'btn-secondary'}`}
+              className={`pixel-btn ${tagFilter === 'all' ? 'btn-gold' : ''}`}
               onClick={() => setTagFilter('all')}
-              style={{ fontSize: 11, padding: '3px 10px', minHeight: 24, borderRadius: 16 }}
+              style={{ fontSize: 11, padding: '3px 10px', minHeight: 24,  }}
             >
               All Tags
             </button>
@@ -813,9 +788,9 @@ export default function ExpenseTracker() {
               <button
                 key={t}
                 type="button"
-                className={`btn ${tagFilter === t ? 'btn-primary' : 'btn-secondary'}`}
+                className={`pixel-btn ${tagFilter === t ? 'btn-gold' : ''}`}
                 onClick={() => setTagFilter(tagFilter === t ? 'all' : t)}
-                style={{ fontSize: 11, padding: '3px 10px', minHeight: 24, borderRadius: 16, whiteSpace: 'nowrap' }}
+                style={{ fontSize: 11, padding: '3px 10px', minHeight: 24,  whiteSpace: 'nowrap' }}
               >
                 #{t}
               </button>
@@ -826,16 +801,16 @@ export default function ExpenseTracker() {
 
       {/* Expenses List */}
       {loading ? (
-        <div className="fih-card" style={{ padding: 24 }}>
+        <div className="pixel-parchment-card finance-panel" style={{ padding: 24 }}>
           <SkeletonLoader lines={4} />
         </div>
       ) : expenses.length === 0 ? (
-        <div className="fih-card" style={{ textAlign: 'center', padding: '48px 24px' }}>
+        <div className="pixel-parchment-card finance-panel" style={{ textAlign: 'center', padding: '48px 24px' }}>
           <div
             style={{
               width: 52,
               height: 52,
-              borderRadius: '50%',
+
               background: 'var(--bg-sunken)',
               margin: '0 auto 12px',
               display: 'flex',
@@ -856,7 +831,7 @@ export default function ExpenseTracker() {
           </p>
           {(searchQuery || categoryFilter !== 'all') && (
             <button
-              className="btn btn-secondary"
+              className="pixel-btn"
               onClick={() => {
                 setSearchQuery('');
                 setCategoryFilter('all');
@@ -897,7 +872,7 @@ export default function ExpenseTracker() {
                   return (
                     <div
                       key={item._id}
-                      className="fih-card"
+                      className="pixel-parchment-card finance-panel"
                       style={{
                         padding: '12px 18px',
                         display: 'flex',
@@ -913,7 +888,7 @@ export default function ExpenseTracker() {
                           style={{
                             width: 36,
                             height: 36,
-                            borderRadius: 10,
+
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -936,7 +911,7 @@ export default function ExpenseTracker() {
                                 fontSize: 10,
                                 fontWeight: 700,
                                 padding: '2px 8px',
-                                borderRadius: 12,
+
                                 background: catStyle.bg,
                                 color: catStyle.text,
                                 border: `1px solid ${catStyle.border}`,
@@ -952,7 +927,7 @@ export default function ExpenseTracker() {
                                   fontSize: 10,
                                   fontWeight: 700,
                                   padding: '2px 8px',
-                                  borderRadius: 12,
+
                                   background: 'rgba(99, 102, 241, 0.12)',
                                   color: 'var(--accent-primary, #6366f1)',
                                   border: '1px solid rgba(99, 102, 241, 0.25)',
@@ -968,7 +943,7 @@ export default function ExpenseTracker() {
                                 fontSize: 10,
                                 fontWeight: 600,
                                 padding: '2px 6px',
-                                borderRadius: 4,
+
                                 background: 'var(--bg-sunken)',
                                 color: 'var(--text-muted)',
                               }}
@@ -1002,7 +977,7 @@ export default function ExpenseTracker() {
                           <button
                             type="button"
                             onClick={() => setEditingExpense({ ...item })}
-                            className="btn btn-secondary"
+                            className="pixel-btn"
                             style={{ padding: '6px 8px', minHeight: 30 }}
                             title="Edit expense"
                           >
@@ -1011,7 +986,7 @@ export default function ExpenseTracker() {
                           <button
                             type="button"
                             onClick={() => handleDeleteExpense(item._id, item.description)}
-                            className="btn btn-secondary"
+                            className="pixel-btn"
                             style={{ padding: '6px 8px', minHeight: 30, color: 'var(--accent-rose, #fb7185)' }}
                             title="Delete expense"
                           >
@@ -1047,13 +1022,13 @@ export default function ExpenseTracker() {
           }}
         >
           <div
-            className="fih-card"
+            className="pixel-parchment-card finance-panel"
             style={{
               maxWidth: 440,
               width: '100%',
               padding: '24px',
-              borderRadius: 16,
-              background: 'var(--bg-surface)',
+
+              background: 'var(--pv-parchment-light)',
               border: '1px solid var(--border-default)',
               boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
             }}
@@ -1084,7 +1059,7 @@ export default function ExpenseTracker() {
                   value={editingExpense.amount}
                   onChange={(e) => setEditingExpense({ ...editingExpense, amount: e.target.value })}
                   className="input"
-                  style={{ width: '100%', fontSize: 16, fontWeight: 700, borderRadius: 10, padding: '10px 12px' }}
+                  style={{ width: '100%', fontSize: 16, fontWeight: 700,  padding: '10px 12px' }}
                 />
               </div>
 
@@ -1098,7 +1073,7 @@ export default function ExpenseTracker() {
                   value={editingExpense.description}
                   onChange={(e) => setEditingExpense({ ...editingExpense, description: e.target.value })}
                   className="input"
-                  style={{ width: '100%', fontSize: 13, borderRadius: 10, padding: '10px 12px' }}
+                  style={{ width: '100%', fontSize: 13,  padding: '10px 12px' }}
                 />
               </div>
 
@@ -1111,7 +1086,7 @@ export default function ExpenseTracker() {
                     value={editingExpense.category}
                     onChange={(e) => setEditingExpense({ ...editingExpense, category: e.target.value })}
                     className="input"
-                    style={{ width: '100%', fontSize: 13, borderRadius: 10, padding: '8px 10px' }}
+                    style={{ width: '100%', fontSize: 13,  padding: '8px 10px' }}
                   >
                     {EXPENSE_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -1129,7 +1104,7 @@ export default function ExpenseTracker() {
                     value={editingExpense.paymentMethod || 'UPI'}
                     onChange={(e) => setEditingExpense({ ...editingExpense, paymentMethod: e.target.value })}
                     className="input"
-                    style={{ width: '100%', fontSize: 13, borderRadius: 10, padding: '8px 10px' }}
+                    style={{ width: '100%', fontSize: 13,  padding: '8px 10px' }}
                   >
                     {PAYMENT_METHODS.map((pm) => (
                       <option key={pm} value={pm}>
@@ -1150,7 +1125,7 @@ export default function ExpenseTracker() {
                   value={editingExpense.tag || ''}
                   onChange={(e) => setEditingExpense({ ...editingExpense, tag: e.target.value.replace(/^#/, '') })}
                   className="input"
-                  style={{ width: '100%', fontSize: 13, borderRadius: 10, padding: '8px 10px' }}
+                  style={{ width: '100%', fontSize: 13,  padding: '8px 10px' }}
                 />
               </div>
 
@@ -1163,7 +1138,7 @@ export default function ExpenseTracker() {
                   value={editingExpense.date ? new Date(editingExpense.date).toISOString().split('T')[0] : ''}
                   onChange={(e) => setEditingExpense({ ...editingExpense, date: e.target.value })}
                   className="input"
-                  style={{ width: '100%', fontSize: 13, borderRadius: 10, padding: '8px 10px' }}
+                  style={{ width: '100%', fontSize: 13,  padding: '8px 10px' }}
                 />
               </div>
 
@@ -1176,14 +1151,14 @@ export default function ExpenseTracker() {
                   value={editingExpense.note || ''}
                   onChange={(e) => setEditingExpense({ ...editingExpense, note: e.target.value })}
                   className="input"
-                  style={{ width: '100%', fontSize: 13, borderRadius: 10, padding: '8px 10px' }}
+                  style={{ width: '100%', fontSize: 13,  padding: '8px 10px' }}
                 />
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 6 }}>
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="pixel-btn"
                   onClick={() => setEditingExpense(null)}
                   style={{ fontSize: 13, padding: '8px 16px' }}
                 >
@@ -1191,7 +1166,7 @@ export default function ExpenseTracker() {
                 </button>
                 <button
                   type="submit"
-                  className="btn btn-primary"
+                  className="pixel-btn btn-gold"
                   style={{ fontSize: 13, padding: '8px 16px' }}
                 >
                   Save Changes

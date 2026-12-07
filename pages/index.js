@@ -1294,7 +1294,7 @@ export default function Dashboard() {
           .rpg-parchment-stage.over-world,
           .rpg-parchment-stage.fullscreen {
             position: fixed !important;
-            top: 65px !important;
+            top: 114px !important;
             left: 6px !important;
             right: 6px !important;
             bottom: 70px !important;

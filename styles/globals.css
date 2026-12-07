@@ -1291,3 +1291,60 @@ select.input option, select.fih-input option {
 
 
 
+
+/* Ledger and Treasury share the village's parchment, wood and coin controls. */
+.village-finance {
+  --text-primary: #193324;
+  --text-secondary: #385640;
+  --text-muted: #50634e;
+  --bg-sunken: #ebe4cf;
+  --border-subtle: #bcb99d;
+  --border-default: #81947b;
+  --accent-primary: #356444;
+  --accent-primary-glow: #d6e3c6;
+  --accent-indigo: #526638;
+  --accent-rose: #923b35;
+  --accent-emerald: #286440;
+  --accent-amber: #85531c;
+  --accent-cyan: #356556;
+  color: var(--text-primary);
+  font-family: var(--font-pixel-body);
+}
+.village-finance .finance-panel { padding: 18px; min-width: 0; }
+.village-finance .finance-stat {
+  --text-primary: #fdfbf4;
+  --text-secondary: #edf1d9;
+  --text-muted: #b8cbbb;
+  --accent-rose: #ffb0a2;
+  --accent-emerald: #a9e4aa;
+  --accent-indigo: #f4d277;
+  --accent-cyan: #addaca;
+  --accent-amber: #ffe39b;
+  padding: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.village-finance .grid-summary .finance-stat { padding: 12px 9px; }
+.village-finance .amount { font-size: 18px; font-weight: 700; }
+.village-finance .label { font-size: 13px; }
+.village-finance h3, .village-finance .treasury-heading {
+  font-family: var(--font-pixel-body);
+  line-height: 1.45;
+}
+.village-finance .treasury-heading { display: flex; align-items: center; gap: 10px; font-size: 19px; }
+.village-finance h3 svg { vertical-align: middle; }
+.village-finance .pixel-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 10px; line-height: 1.5; }
+.village-finance .pixel-btn:disabled { opacity: .6; cursor: not-allowed; }
+.village-finance :is(.input, .fih-input) {
+  min-width: 0;
+  max-width: 100%;
+  border: 2px solid #60765b;
+  border-radius: 0;
+  background-color: #fffdf3;
+  color: #193324;
+  box-shadow: inset 2px 2px #e1dcc6;
+  font-family: inherit;
+  color-scheme: light;
+}
+.village-finance select option { background: #fffdf3; color: #193324; }
+.village-finance .badge { border-radius: 0; }

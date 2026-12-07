@@ -107,7 +107,7 @@ export default function ExpensePieChart({
   const activeHoverItem = hoveredIndex !== null ? activeData[hoveredIndex] : null;
 
   return (
-    <div className="fih-card" style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div className="pixel-parchment-card finance-panel" style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* Header & Toggle */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -119,12 +119,12 @@ export default function ExpensePieChart({
 
         {/* View Mode Toggle: Category vs Tag */}
         {tagBreakdown && tagBreakdown.length > 0 && (
-          <div style={{ display: 'flex', gap: 4, background: 'var(--bg-sunken)', padding: 3, borderRadius: 8 }}>
+          <div style={{ display: 'flex', gap: 4, background: 'var(--bg-sunken)', padding: 3,  }}>
             <button
               type="button"
               onClick={() => { setViewMode('category'); setHoveredIndex(null); }}
-              className={`btn ${viewMode === 'category' ? 'btn-primary' : 'btn-ghost'}`}
-              style={{ fontSize: 11, padding: '4px 10px', minHeight: 26, borderRadius: 6 }}
+              className={`pixel-btn ${viewMode === 'category' ? 'btn-gold' : ''}`}
+              style={{ fontSize: 11, padding: '4px 10px', minHeight: 26,  }}
             >
               <Layers size={12} style={{ marginRight: 4 }} />
               Categories
@@ -132,8 +132,8 @@ export default function ExpensePieChart({
             <button
               type="button"
               onClick={() => { setViewMode('tag'); setHoveredIndex(null); }}
-              className={`btn ${viewMode === 'tag' ? 'btn-primary' : 'btn-ghost'}`}
-              style={{ fontSize: 11, padding: '4px 10px', minHeight: 26, borderRadius: 6 }}
+              className={`pixel-btn ${viewMode === 'tag' ? 'btn-gold' : ''}`}
+              style={{ fontSize: 11, padding: '4px 10px', minHeight: 26,  }}
             >
               <Tag size={12} style={{ marginRight: 4 }} />
               Trips & Tags ({tagBreakdown.length})
@@ -283,7 +283,7 @@ export default function ExpensePieChart({
                     justifyContent: 'space-between',
                     gap: 8,
                     padding: '6px 10px',
-                    borderRadius: 8,
+
                     border: `1px solid ${isSelected ? item.color : isHovered ? 'var(--border-subtle)' : 'transparent'}`,
                     background: isSelected ? 'var(--bg-sunken)' : isHovered ? 'var(--bg-subtle)' : 'transparent',
                     cursor: 'pointer',
@@ -296,7 +296,7 @@ export default function ExpensePieChart({
                       style={{
                         width: 8,
                         height: 8,
-                        borderRadius: '50%',
+
                         backgroundColor: item.color,
                         flexShrink: 0,
                       }}
@@ -323,7 +323,7 @@ export default function ExpensePieChart({
                         fontSize: 10,
                         fontWeight: 700,
                         padding: '1px 4px',
-                        borderRadius: 4,
+
                         background: 'var(--bg-sunken)',
                         color: item.color,
                       }}
